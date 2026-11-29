@@ -175,5 +175,49 @@ describe Marten::Template::Parser::Lexer do
       tokens[11].content.should eq "\nBye!"
       tokens[11].line_number.should eq 6
     end
+
+    it "tokenizes a variable whose string literal contains the variable end delimiter" do
+      lexer = Marten::Template::Parser::Lexer.new(%({{ "}}" }}))
+      tokens = lexer.tokenize
+
+      tokens.size.should eq 1
+      tokens[0].type.variable?.should be_true
+      tokens[0].content.should eq %q("}}")
+    end
+
+    it "tokenizes a tag whose string literal contains the tag end delimiter" do
+      lexer = Marten::Template::Parser::Lexer.new(%({% assign x = "%}" %}))
+      tokens = lexer.tokenize
+
+      tokens.size.should eq 1
+      tokens[0].type.tag?.should be_true
+      tokens[0].content.should eq %(assign x = "%}")
+    end
+
+    it "tokenizes a tag whose single-quoted string contains the tag end delimiter" do
+      lexer = Marten::Template::Parser::Lexer.new(%({% assign x = '%}' %}))
+      tokens = lexer.tokenize
+
+      tokens.size.should eq 1
+      tokens[0].type.tag?.should be_true
+      tokens[0].content.should eq %(assign x = '%}')
+    end
+
+    it "tokenizes a variable whose escaped quote precedes the variable end delimiter" do
+      lexer = Marten::Template::Parser::Lexer.new(%({{ "foo \\"}}" }}))
+      tokens = lexer.tokenize
+
+      tokens.size.should eq 1
+      tokens[0].type.variable?.should be_true
+      tokens[0].content.should eq %("foo \\"}}")
+    end
+
+    it "tokenizes a comment whose string literal contains the comment end delimiter" do
+      lexer = Marten::Template::Parser::Lexer.new(%({# say "#}" #}))
+      tokens = lexer.tokenize
+
+      tokens.size.should eq 1
+      tokens[0].type.comment?.should be_true
+    end
   end
 end

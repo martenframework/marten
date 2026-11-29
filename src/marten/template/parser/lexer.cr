@@ -39,11 +39,44 @@ module Marten
         private COMMENT_START = "{#"
         private COMMENT_END   = "#}"
 
-        private TOKENIZER_RE = Regex.new(
-          "(#{TAG_START}-?.*?-?#{TAG_END}|" \
-          "#{VARIABLE_START}-?.*?-?#{VARIABLE_END}|" \
-          "#{COMMENT_START}-?.*?-?#{COMMENT_END})"
-        )
+        # A closing delimiter ends a token only outside a quoted string. `.*?` stops at the first
+        # `%}`, `}}`, or `#}`, which splits `{{ "}}" }}` and `{% assign x = "%}" %}` in half.
+        private TOKENIZER_RE = /
+          (
+            \{%-?
+              (?:
+                [^\n"']
+                |
+                "(?:\\.|[^"\\\n])*"
+                |
+                '(?:\\.|[^'\\\n])*'
+              )*?
+              -?
+              %\}
+            |
+            \{\{-?
+              (?:
+                [^\n"']
+                |
+                "(?:\\.|[^"\\\n])*"
+                |
+                '(?:\\.|[^'\\\n])*'
+              )*?
+              -?
+              \}\}
+            |
+            \{\#-?
+              (?:
+                [^\n"']
+                |
+                "(?:\\.|[^"\\\n])*"
+                |
+                '(?:\\.|[^'\\\n])*'
+              )*?
+              -?
+              \#\}
+          )
+        /x
 
         private VERBATIM_TAG_NAME = "verbatim"
 

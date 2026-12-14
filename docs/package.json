@@ -40,6 +40,6 @@
     ]
   },
   "devDependencies": {
-    "baseline-browser-mapping": "^2.11.42"
+    "baseline-browser-mapping": "^2.11.44"
   }
 }

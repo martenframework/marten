@@ -149,7 +149,7 @@ The Marten templating language supports making use of literal values as part of 
 | Single-quoted string | `{{ 'Hello World' }}` |
 | Double-quoted string | `{{ "Hello World" }}` |
 
-An integer literal is a 32-bit integer when the value fits in one, and a 64-bit integer otherwise. A whole number that does not fit in a 64-bit integer is interpreted as a float.
+An integer literal is a 32-bit integer when the value fits in one, and a 64-bit integer otherwise. A whole number that does not fit in a 64-bit integer is interpreted as a float. Float literals can start with a decimal point, as in `{{ -.5 }}` and `{{ .5 }}`, and they can use scientific notation, as in `{{ 1e-10 }}` and `{{ 1.5E+2 }}`. `inf`, `infinity`, and `nan` are variable names in any capitalization.
 
 ## Template inheritance
 

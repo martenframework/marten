@@ -30,8 +30,9 @@ module Marten
           end
         end
 
-        # Then try to see if the raw variable is a literal float.
-        if !literal_set?
+        # Then try to see if the raw variable is a literal float. `String#to_f` also accepts
+        # `inf`, `infinity`, and `nan` (any case, optional sign); those stay variable names.
+        if !literal_set? && !raw.matches?(NON_FINITE_LITERAL_RE)
           begin
             set_literal(raw.to_f)
           rescue ArgumentError
@@ -77,6 +78,7 @@ module Marten
       end
 
       private ATTRIBUTE_SEPARATOR    = '.'
+      private NON_FINITE_LITERAL_RE  = /\A[+-]?(?:inf(?:inity)?|nan)\z/i
       private STATIC_LITERAL_MAPPING = {"nil" => nil, "true" => true, "false" => false}
 
       private getter? literal_set

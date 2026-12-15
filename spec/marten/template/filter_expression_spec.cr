@@ -43,6 +43,57 @@ describe Marten::Template::FilterExpression do
       expr_2.resolve(Marten::Template::Context{"foo" => "bar"}).should eq "42.44"
     end
 
+    it "initializes a filter expression for a float literal without a leading digit" do
+      expr_1 = Marten::Template::FilterExpression.new(".5")
+      expr_1.resolve(Marten::Template::Context{"foo" => "bar"}).should eq 0.5
+
+      expr_2 = Marten::Template::FilterExpression.new("-.5")
+      expr_2.resolve(Marten::Template::Context{"foo" => "bar"}).should eq -0.5
+
+      expr_3 = Marten::Template::FilterExpression.new("+.5")
+      expr_3.resolve(Marten::Template::Context{"foo" => "bar"}).should eq 0.5
+    end
+
+    it "initializes a filter expression for a float literal in scientific notation" do
+      expr_1 = Marten::Template::FilterExpression.new("1e-10")
+      expr_1.resolve(Marten::Template::Context{"foo" => "bar"}).should eq 1e-10
+
+      expr_2 = Marten::Template::FilterExpression.new("1.5E+2")
+      expr_2.resolve(Marten::Template::Context{"foo" => "bar"}).should eq 150.0
+
+      expr_3 = Marten::Template::FilterExpression.new("-.5e+10")
+      expr_3.resolve(Marten::Template::Context{"foo" => "bar"}).should eq -5_000_000_000.0
+    end
+
+    it "initializes a filter expression for a numeric literal used as a filter argument" do
+      expr_1 = Marten::Template::FilterExpression.new("foo|default:-.5")
+      expr_1.resolve(Marten::Template::Context{"foo" => nil}).should eq -0.5
+
+      expr_2 = Marten::Template::FilterExpression.new("foo|default:1e-10")
+      expr_2.resolve(Marten::Template::Context{"foo" => nil}).should eq 1e-10
+    end
+
+    it "keeps values that only look numeric as variables" do
+      expr_1 = Marten::Template::FilterExpression.new("1.2.3")
+      expr_1.resolve(Marten::Template::Context{"1" => {"2" => {"3" => "bar"}}}).should eq "bar"
+
+      expr_2 = Marten::Template::FilterExpression.new("2foo")
+      expr_2.resolve(Marten::Template::Context{"2foo" => "bar"}).should eq "bar"
+
+      expr_3 = Marten::Template::FilterExpression.new("1e")
+      expr_3.resolve(Marten::Template::Context{"1e" => "bar"}).should eq "bar"
+    end
+
+    it "resolves inf, infinity, and nan as variables" do
+      %w(inf infinity nan INF Infinity NaN).each do |name|
+        context = Marten::Template::Context.new
+        context[name] = "value"
+
+        expr = Marten::Template::FilterExpression.new(name)
+        expr.resolve(context).should eq "value"
+      end
+    end
+
     it "initializes a filter expression for a simple string literal" do
       expr_1 = Marten::Template::FilterExpression.new(%{"foo"})
       expr_1.resolve(Marten::Template::Context{"foo" => "bar"}).should eq "foo"
@@ -100,6 +151,15 @@ describe Marten::Template::FilterExpression do
         "Filter expression ends with characters that cannot be parsed properly: foo|upcase|+"
       ) do
         Marten::Template::FilterExpression.new("foo|upcase|+")
+      end
+    end
+
+    it "raises if a scientific literal has no exponent digits" do
+      expect_raises(
+        Marten::Template::Errors::InvalidSyntax,
+        "Filter expression ends with characters that cannot be parsed properly: 1e-"
+      ) do
+        Marten::Template::FilterExpression.new("1e-")
       end
     end
   end

@@ -61,8 +61,16 @@ module Marten
         result
       end
 
-      private VARIABLE_RE = /([\w\.\?]+|[-+\.]?\d[\d\.e]*)|(?:"[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*')/
-      private FILTER_RE   = /
+      # Optional sign, an integer or leading-dot fraction, and an optional signed exponent.
+      # `e` is not a digit, so `1e-10` stays one literal and `-.5` is included. The trailing
+      # lookahead leaves identifiers such as `1.2.3` and `2foo` as variables.
+      private NUMERIC_LITERAL_RE = /[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?(?![\w.])/
+      private VARIABLE_RE        = /
+        (?:#{NUMERIC_LITERAL_RE}|[\w\.\?]+)
+        |
+        (?:"[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*')
+      /x
+      private FILTER_RE = /
         ^(?P<variable>#{VARIABLE_RE})|
         (?:\s*\|\s*
           (?P<filter_name>\w+)

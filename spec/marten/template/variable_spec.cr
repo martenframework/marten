@@ -128,6 +128,47 @@ describe Marten::Template::Variable do
       variable.resolve(Marten::Template::Context{"foo" => "bar"}).raw.should be_a Float64
     end
 
+    it "returns the value of a float literal without a leading digit" do
+      variable_1 = Marten::Template::Variable.new(".5")
+      variable_1.resolve(Marten::Template::Context{"foo" => "bar"}).should eq 0.5
+      variable_1.resolve(Marten::Template::Context{"foo" => "bar"}).raw.should be_a Float64
+
+      variable_2 = Marten::Template::Variable.new("-.5")
+      variable_2.resolve(Marten::Template::Context{"foo" => "bar"}).should eq -0.5
+
+      variable_3 = Marten::Template::Variable.new("+.5")
+      variable_3.resolve(Marten::Template::Context{"foo" => "bar"}).should eq 0.5
+    end
+
+    it "returns the value of a float literal in scientific notation" do
+      variable_1 = Marten::Template::Variable.new("1e-10")
+      variable_1.resolve(Marten::Template::Context{"foo" => "bar"}).should eq 1e-10
+      variable_1.resolve(Marten::Template::Context{"foo" => "bar"}).raw.should be_a Float64
+
+      variable_2 = Marten::Template::Variable.new("1.5E+2")
+      variable_2.resolve(Marten::Template::Context{"foo" => "bar"}).should eq 150.0
+
+      variable_3 = Marten::Template::Variable.new("-.5e+10")
+      variable_3.resolve(Marten::Template::Context{"foo" => "bar"}).should eq -5_000_000_000.0
+    end
+
+    it "resolves inf, infinity, and nan as variables" do
+      %w(inf Inf INF infinity Infinity INFINITY nan NaN NAN).each do |name|
+        context = Marten::Template::Context.new
+        context[name] = "value"
+
+        variable = Marten::Template::Variable.new(name)
+        variable.resolve(context).should eq "value"
+      end
+    end
+
+    it "resolves signed inf, infinity, and nan spellings as variables" do
+      %w(+inf -inf +infinity -infinity +nan -NaN).each do |name|
+        variable = Marten::Template::Variable.new(name)
+        variable.resolve(Marten::Template::Context.new).raw.should be_nil
+      end
+    end
+
     it "returns the value of a string literal" do
       variable_1 = Marten::Template::Variable.new(%{"foo"})
       variable_1.resolve(Marten::Template::Context{"test" => "test"}).should eq "foo"

@@ -80,6 +80,26 @@ module Marten
         false
       end
 
+      # Returns `true` if this value contains `other`.
+      #
+      # Strings are searched for a substring. Other iterable values are searched for an equal item.
+      def includes?(other : Value) : Bool
+        case object = raw
+        when String, SafeString
+          haystack = object.to_s
+          case needle = other.raw
+          when String
+            haystack.includes?(needle)
+          when SafeString
+            haystack.includes?(needle.to_s)
+          else
+            false
+          end
+        else
+          any? { |item| item == other }
+        end
+      end
+
       # :nodoc:
       def to_s(io)
         @raw.to_s(io)

@@ -323,6 +323,46 @@ describe Marten::Template::Value do
     end
   end
 
+  describe "#includes?" do
+    it "returns true when a string contains the given substring" do
+      Marten::Template::Value.from("The Top 10 articles").includes?(
+        Marten::Template::Value.from("Top 10")
+      ).should be_true
+      Marten::Template::Value.from("Top 10").includes?(Marten::Template::Value.from("T")).should be_true
+      Marten::Template::Value.from("The Top 10 articles").includes?(
+        Marten::Template::Value.from(Marten::Template::SafeString.new("Top 10"))
+      ).should be_true
+      Marten::Template::Value.from(Marten::Template::SafeString.new("The Top 10 articles")).includes?(
+        Marten::Template::Value.from("Top 10")
+      ).should be_true
+    end
+
+    it "returns false when a string does not contain the given substring" do
+      Marten::Template::Value.from("Other title").includes?(Marten::Template::Value.from("Top 10")).should be_false
+      Marten::Template::Value.from("Top 10").includes?(Marten::Template::Value.from("top")).should be_false
+      Marten::Template::Value.from("42").includes?(Marten::Template::Value.from(42)).should be_false
+    end
+
+    it "returns true when an array contains the given value" do
+      Marten::Template::Value.from(["foo", "bar"]).includes?(Marten::Template::Value.from("foo")).should be_true
+      Marten::Template::Value.from([1, 2, 42, 5]).includes?(Marten::Template::Value.from(42)).should be_true
+    end
+
+    it "returns false when an array does not contain the given value" do
+      Marten::Template::Value.from(["foo", "bar"]).includes?(Marten::Template::Value.from("test")).should be_false
+      Marten::Template::Value.from([1, 2, 42, 5]).includes?(Marten::Template::Value.from(12)).should be_false
+    end
+
+    it "raises an unsupported type exception if the underlying object is not iterable" do
+      expect_raises(
+        Marten::Template::Errors::UnsupportedType,
+        "Int32 objects are not iterable"
+      ) do
+        Marten::Template::Value.from(42).includes?(Marten::Template::Value.from(1))
+      end
+    end
+  end
+
   describe "#to_s" do
     it "returns the string representation of the underlying object" do
       Marten::Template::Value.from(42).to_s.should eq 42.to_s

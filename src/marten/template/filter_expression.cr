@@ -71,7 +71,7 @@ module Marten
         (?:"[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*')
       /x
       private FILTER_RE = /
-        ^(?P<variable>#{VARIABLE_RE})|
+        \A(?P<variable>#{VARIABLE_RE})|
         (?:\s*\|\s*
           (?P<filter_name>\w+)
           (?:\s*\:\s*

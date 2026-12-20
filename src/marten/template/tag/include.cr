@@ -46,12 +46,14 @@ module Marten
           @template_name_expression = FilterExpression.new(parts[1])
 
           @assignments = {} of String => FilterExpression
-          extract_assignments(source).each do |name, value|
-            if @assignments.has_key?(name)
-              raise Errors::InvalidSyntax.new("Malformed include tag: '#{name}' variable defined more than once")
-            end
+          if parts.size > 3
+            extract_assignments(parts[3..].join(' ')).each do |name, value|
+              if @assignments.has_key?(name)
+                raise Errors::InvalidSyntax.new("Malformed include tag: '#{name}' variable defined more than once")
+              end
 
-            @assignments[name] = FilterExpression.new(value)
+              @assignments[name] = FilterExpression.new(value)
+            end
           end
         end
 

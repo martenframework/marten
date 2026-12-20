@@ -102,10 +102,15 @@ Please head over to the [tags reference](./reference/tags.md) to see a list of a
 
 ### Comments
 
-Comments can be inserted in any templates and must be surrounded by **`{#`** and **`#}`**:
+Comments can be inserted in any templates and must be surrounded by **`{#`** and **`#}`**. They can span a single line or multiple lines:
 
 ```html
 {# This will not be evaluated #}
+
+{#
+  This multi-line comment
+  will not be evaluated either
+#}
 ```
 
 ### Whitespace control

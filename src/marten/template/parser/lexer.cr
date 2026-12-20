@@ -41,37 +41,40 @@ module Marten
 
         # A closing delimiter ends a token only outside a quoted string. `.*?` stops at the first
         # `%}`, `}}`, or `#}`, which splits `{{ "}}" }}` and `{% assign x = "%}" %}` in half.
+        # In comments, quoted strings stay within a single line and unmatched quotes (such as
+        # apostrophes in prose) fall back to matching a single character so comments like
+        # `{# don't ... #}` still close at `#}`.
         private TOKENIZER_RE = /
           (
             \{%-?
-              (?:
-                [^\n"']
+              (?>
+                [^"']
                 |
-                "(?:\\.|[^"\\\n])*"
+                "(?:\\.|[^"\\])*"
                 |
-                '(?:\\.|[^'\\\n])*'
+                '(?:\\.|[^'\\])*'
               )*?
               -?
               %\}
             |
             \{\{-?
-              (?:
-                [^\n"']
+              (?>
+                [^"']
                 |
-                "(?:\\.|[^"\\\n])*"
+                "(?:\\.|[^"\\])*"
                 |
-                '(?:\\.|[^'\\\n])*'
+                '(?:\\.|[^'\\])*'
               )*?
               -?
               \}\}
             |
             \{\#-?
-              (?:
-                [^\n"']
-                |
+              (?>
                 "(?:\\.|[^"\\\n])*"
                 |
                 '(?:\\.|[^'\\\n])*'
+                |
+                [\s\S]
               )*?
               -?
               \#\}

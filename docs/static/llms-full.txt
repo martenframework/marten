@@ -9012,10 +9012,15 @@ Please head over to the [tags reference](https://martenframework.com/docs/next/t
 
 ### Comments
 
-Comments can be inserted in any templates and must be surrounded by **`{#`** and **`#}`**:
+Comments can be inserted in any templates and must be surrounded by **`{#`** and **`#}`**. They can span a single line or multiple lines:
 
 ```html
 {# This will not be evaluated #}
+
+{#
+  This multi-line comment
+  will not be evaluated either
+#}
 ```
 
 ### Whitespace control
@@ -18105,6 +18110,7 @@ _Under development._
 
 * A [`querystring`](https://martenframework.com/docs/next/templates/reference/tags#querystring) template tag was introduced to build URL-encoded query strings from the current request while adding, replacing, or removing parameters.
 * Float literals can start with a decimal point (`-.5`, `.5`) and use scientific notation (`1e-10`, `1.5E+2`). `inf`, `infinity`, and `nan` are variable names in any capitalization, so `{{ inf }}` resolves from the context. See [Literal values](https://martenframework.com/docs/next/templates/introduction#literal-values).
+* Template comments (`{# ... #}`), variables (`{{ ... }}`), and tags (`{% ... %}`) can now span multiple lines.
 
 #### Development
 

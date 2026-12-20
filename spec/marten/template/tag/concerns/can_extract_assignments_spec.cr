@@ -39,6 +39,15 @@ describe Marten::Template::Tag::CanExtractAssignments do
       extractor = Marten::Template::Tag::CanExtractAssignments::Test.new
       extractor.extract_assignments("this is a value").should be_empty
     end
+
+    it "extracts assignments spanning multiple lines and trims whitespace around unquoted values" do
+      extractor = Marten::Template::Tag::CanExtractAssignments::Test.new
+
+      assignments = extractor.extract_assignments("test\n  val1 = var1\n  , val2 = var2 | upcase\n")
+      assignments.size.should eq 2
+      assignments[0].should eq({"val1", "var1"})
+      assignments[1].should eq({"val2", "var2 | upcase"})
+    end
   end
 end
 

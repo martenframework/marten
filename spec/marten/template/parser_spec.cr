@@ -174,6 +174,55 @@ describe Marten::Template::Parser do
         nodes = parser.parse(up_to: ["endif"])
         nodes.render(Marten::Template::Context.new).should eq "Inner"
       end
+
+      it "strips whitespace around multi-line comments, variables, and tags" do
+        parser = Marten::Template::Parser.new(
+          "Hello   {#-\n  first line\n  second line\n-#}   {{-\n  name\n-}}   {%-\n  if show\n-%}   !{%- endif %}"
+        )
+        parser.parse.render(Marten::Template::Context{"name" => "John", "show" => true}).should eq "HelloJohn!"
+      end
+    end
+
+    context "with multi-line delimiters" do
+      it "reports accurate line numbers in invalid syntax errors after multi-line tokens" do
+        with_overridden_setting(:debug, true) do
+          source = <<-TEMPLATE
+            {# line 1
+            line 2
+            line 3 #}
+            {% %}
+            TEMPLATE
+
+          parser = Marten::Template::Parser.new(source)
+
+          error = expect_raises(
+            Marten::Template::Errors::InvalidSyntax,
+            "Empty tag detected on line 4"
+          ) do
+            parser.parse
+          end
+
+          error.token.not_nil!.line_number.should eq 4
+        end
+      end
+
+      it "reports the opening line number for a multi-line empty variable or tag" do
+        parser_1 = Marten::Template::Parser.new("Hello\n{{\n}}")
+        expect_raises(
+          Marten::Template::Errors::InvalidSyntax,
+          "Empty variable detected on line 2"
+        ) do
+          parser_1.parse
+        end
+
+        parser_2 = Marten::Template::Parser.new("Hello\n{%\n%}")
+        expect_raises(
+          Marten::Template::Errors::InvalidSyntax,
+          "Empty tag detected on line 2"
+        ) do
+          parser_2.parse
+        end
+      end
     end
   end
 

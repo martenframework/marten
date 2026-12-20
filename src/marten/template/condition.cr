@@ -58,7 +58,7 @@ module Marten
         result
       end
 
-      private NEGATION_RE = /^!+/
+      private NEGATION_RE = /\A!+/
 
       private def shift_token
         return Token::End.new if @tokens.empty?

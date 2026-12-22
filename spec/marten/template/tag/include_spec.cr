@@ -46,6 +46,21 @@ describe Marten::Template::Tag::Include do
       output.includes?("From !").should be_true
     end
 
+    it "can initialize an include tag with unquoted variable assignments in isolated mode across multiple lines" do
+      parser = Marten::Template::Parser.new("")
+      tag = Marten::Template::Tag::Include.new(
+        parser,
+        %{include "partials/hello_world.html" with\n  name = user_name,\n  other = other_var\n  isolated}
+      )
+
+      output = tag.render(
+        Marten::Template::Context{"user_name" => "FooBar", "other_var" => "test", "source" => "default source"}
+      )
+
+      output.includes?("Hello World, FooBar!").should be_true
+      output.includes?("From !").should be_true
+    end
+
     it "can initialize an include tag without assignments in contextual mode" do
       parser = Marten::Template::Parser.new("")
       tag = Marten::Template::Tag::Include.new(parser, %{include "partials/hello_world.html" contextual})

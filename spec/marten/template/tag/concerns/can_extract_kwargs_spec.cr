@@ -37,6 +37,15 @@ describe Marten::Template::Tag::CanExtractKwargs do
       extractor = Marten::Template::Tag::CanExtractKwargs::Test.new
       extractor.extract_kwargs("this is a value").should be_empty
     end
+
+    it "extracts kwargs spanning multiple lines and trims whitespace around unquoted values" do
+      extractor = Marten::Template::Tag::CanExtractKwargs::Test.new
+
+      kwargs = extractor.extract_kwargs("test\n  arg1: var1\n  , arg2: var2 | upcase\n")
+      kwargs.size.should eq 2
+      kwargs[0].should eq({"arg1", "var1"})
+      kwargs[1].should eq({"arg2", "var2 | upcase"})
+    end
   end
 end
 

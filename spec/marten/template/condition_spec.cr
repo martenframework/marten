@@ -130,5 +130,13 @@ describe Marten::Template::Condition do
       token.eval(Marten::Template::Context{"var1" => "Top 10", "var2" => "The Top 10 articles"}).truthy?.should be_true
       token.eval(Marten::Template::Context{"var1" => "Top 10", "var2" => "Other title"}).truthy?.should be_false
     end
+
+    it "does not treat an exclamation mark after a newline in a string literal as negation" do
+      condition = Marten::Template::Condition.new(["var1", "==", %{"hello\n!world"}])
+      token = condition.parse
+
+      token.eval(Marten::Template::Context{"var1" => "hello\n!world"}).truthy?.should be_true
+      token.eval(Marten::Template::Context{"var1" => "other"}).truthy?.should be_false
+    end
   end
 end

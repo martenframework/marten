@@ -83,6 +83,8 @@ Compresses the content of the response if the browser supports GZip compression.
 
 This middleware will compress responses that are big enough (200 bytes or more) if they don't already contain an Accept-Encoding header. It will also set the Vary header correctly by including Accept-Encoding in it so that caches take into account the fact that the content can be compressed or not.
 
+Please note that streaming responses, live responses, and Server-Sent Events responses are never compressed by this middleware.
+
 The GZip middleware should be positioned before any other middleware that needs to interact with the response content in the [`middleware`](../../development/reference/settings.md#middleware) setting. This is to ensure that the compression happens only when the response content is no longer accessed.
 
 :::note

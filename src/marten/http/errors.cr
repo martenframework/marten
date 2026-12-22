@@ -1,6 +1,9 @@
 module Marten
   module HTTP
     module Errors
+      # Represents an error raised when a field contains an invalid value.
+      class InvalidField < Exception; end
+
       # Represents an error raised when a not found response (404) should be returned by the server.
       #
       # This error can be raised in order to indicate to the Marten server that a not found response (404) should be

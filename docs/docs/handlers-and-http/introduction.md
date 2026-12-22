@@ -416,3 +416,119 @@ end
 :::caution
 When considering streaming responses, it is crucial to understand that the process of streaming ties up a worker process for the entire response duration. This can significantly impact your worker's performance, so it's essential to use this approach only when necessary. Generally, it's better to carry out expensive content generation tasks outside the request-response cycle to avoid any negative impact on your worker's performance.
 :::
+
+## Server-Sent Events
+
+[Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html) (SSE) allow a server to push events to the browser over a long-lived HTTP connection. Marten provides first-class SSE support through a dedicated handler concern and a set of HTTP-layer helpers.
+
+Unlike [streaming responses](#streaming-responses) (which are well suited for generating large payloads from a pre-built iterator of strings), SSE is designed for long-lived, server-pushed event streams where events are written incrementally while the handler is still running.
+
+### Basic usage
+
+To return SSE responses from a handler, include the [`Marten::Handlers::ServerSentEvents`](pathname:///api/dev/Marten/Handlers/ServerSentEvents.html) concern and use the [`#sse`](pathname:///api/dev/Marten/Handlers/ServerSentEvents.html#sse(*%2Cname%3AString%7CNil%3Dnil%2Cretry%3AInt32%7CNil%3Dnil%2Cstatus%3A%3A%3AHTTP%3A%3AStatus%7CInt32%3D200%2C%26block%3AHTTP%3A%3ASSE%3A%3AStream-%3E)-instance-method) helper:
+
+```crystal
+class NotificationsHandler < Marten::Handler
+  include Marten::Handlers::ServerSentEvents
+
+  def get
+    sse(retry: 3000, name: "notification") do |stream|
+      loop do
+        if notification = fetch_next_notification
+          stream.write(notification.to_json, id: notification.id.to_s)
+        else
+          stream.ping
+        end
+
+        sleep 1.second
+      rescue HTTP::Server::ClientError
+        break
+      end
+    end
+  end
+end
+```
+
+The block receives a [`Marten::HTTP::SSE::Stream`](pathname:///api/dev/Marten/HTTP/SSE/Stream.html) object that you can use to write events and keepalive pings.
+
+The returned response is a [`Marten::HTTP::Response::Live::ServerSentEvents`](pathname:///api/dev/Marten/HTTP/Response/Live/ServerSentEvents.html) object. It automatically sets the following headers:
+
+* `Content-Type: text/event-stream`
+* `Cache-Control: no-cache`
+* `Connection: keep-alive` (relevant for HTTP/1.1; ignored under HTTP/2+)
+* `X-Accel-Buffering: no` (disables buffering when Marten is behind nginx)
+
+Optional `name` and `retry` values configured on [`#sse`](pathname:///api/dev/Marten/Handlers/ServerSentEvents.html#sse(*%2Cname%3AString%7CNil%3Dnil%2Cretry%3AInt32%7CNil%3Dnil%2Cstatus%3A%3A%3AHTTP%3A%3AStatus%7CInt32%3D200%2C%26block%3AHTTP%3A%3ASSE%3A%3AStream-%3E)-instance-method) are applied as defaults for every subsequent event unless overridden per event. Passing `nil` for those keyword arguments on [`#write`](pathname:///api/dev/Marten/HTTP/SSE/Stream.html#write(data%3AString%2C*%2Cid%3AString%7CNil%3Dnil%2Cname%3AString%7CNil%3Dnil%2Cretry%3AInt32%7CNil%3Dnil)%3ANil-instance-method) keeps the stream default; it does not clear it. `retry` must be greater than or equal to `0`.
+
+When the incoming request is a `HEAD` request, [`#sse`](pathname:///api/dev/Marten/Handlers/ServerSentEvents.html#sse(*%2Cname%3AString%7CNil%3Dnil%2Cretry%3AInt32%7CNil%3Dnil%2Cstatus%3A%3A%3AHTTP%3A%3AStatus%7CInt32%3D200%2C%26block%3AHTTP%3A%3ASSE%3A%3AStream-%3E)-instance-method) returns an empty response with the SSE headers and does not start the stream. This matters because handlers delegate `HEAD` to `#get` by default.
+
+### Writing events
+
+The stream helper exposes a few convenience methods, including [`#write`](pathname:///api/dev/Marten/HTTP/SSE/Stream.html#write(data%3AString%2C*%2Cid%3AString%7CNil%3Dnil%2Cname%3AString%7CNil%3Dnil%2Cretry%3AInt32%7CNil%3Dnil)%3ANil-instance-method) and [`#ping`](pathname:///api/dev/Marten/HTTP/SSE/Stream.html#ping(comment%3AString%3D%22%22)%3ANil-instance-method):
+
+```crystal
+class NotificationsHandler < Marten::Handler
+  include Marten::Handlers::ServerSentEvents
+
+  def get
+    last_id = last_sse_event_id # => Returns the Last-Event-ID request header value (or nil)
+
+    sse do |stream|
+      stream.write({message: "Hello"})                         # Writes a data event (JSON-encoded)
+      stream.write({message: "Hello"}, id: "42")               # Writes a data event with an id field
+      stream.write({message: "Hello"}, name: "notification", retry: 5000)
+      stream.ping                                              # Writes an SSE comment used as a keepalive
+    end
+  end
+end
+```
+
+When the client reconnects, browsers automatically send the `Last-Event-ID` header. Use [`#last_sse_event_id`](pathname:///api/dev/Marten/Handlers/ServerSentEvents.html#last_sse_event_id%3AString%7CNil-instance-method) to read it and resume the stream from the last successfully received event. Marten does not introduce a custom reconnection mechanism beyond this standard header.
+
+### Iterator-based usage
+
+If you already have an iterator of events (for example a finite stream of updates), you can also return an SSE response without using the live push API, by calling [`#sse`](pathname:///api/dev/Marten/Handlers/ServerSentEvents.html#sse(*%2Cevents%3AIterator(T)%2Cname%3AString%7CNil%3Dnil%2Cretry%3AInt32%7CNil%3Dnil%2Cstatus%3A%3A%3AHTTP%3A%3AStatus%7CInt32%3D200)forallT-instance-method) with an `events` iterator:
+
+```crystal
+class UpdatesHandler < Marten::Handler
+  include Marten::Handlers::ServerSentEvents
+
+  def get
+    sse(events: build_events_iterator)
+  end
+
+  private def build_events_iterator
+    [
+      Marten::HTTP::SSE::Event.new(data: %{{"message":"one"}}, id: "1"),
+      Marten::HTTP::SSE::Event.new(data: %{{"message":"two"}}, id: "2"),
+    ].each
+  end
+end
+```
+
+This variant reuses Marten's [streaming response](#streaming-responses) infrastructure through [`Marten::HTTP::Response::Streaming::ServerSentEvents`](pathname:///api/dev/Marten/HTTP/Response/Streaming/ServerSentEvents.html): each event is encoded and flushed to the client as it is yielded by the iterator. Items can be [`Marten::HTTP::SSE::Event`](pathname:///api/dev/Marten/HTTP/SSE/Event.html) objects, raw `String` payloads, or any other object, which is serialized as JSON the same way as [`#write`](pathname:///api/dev/Marten/HTTP/SSE/Stream.html#write(data%3AString%2C*%2Cid%3AString%7CNil%3Dnil%2Cname%3AString%7CNil%3Dnil%2Cretry%3AInt32%7CNil%3Dnil)%3ANil-instance-method). [`Marten::HTTP::Response::Streaming::ServerSentEvents`](pathname:///api/dev/Marten/HTTP/Response/Streaming/ServerSentEvents.html) itself expects already-encoded SSE chunks.
+
+Event `id`/`name` values and [`#ping`](pathname:///api/dev/Marten/HTTP/SSE/Stream.html#ping(comment%3AString%3D%22%22)%3ANil-instance-method) comments must not contain NULL, LF, or CR characters. `retry` must be greater than or equal to `0`. Passing untrusted input into those fields can break the SSE wire format; Marten raises [`Marten::HTTP::Errors::InvalidField`](pathname:///api/dev/Marten/HTTP/Errors/InvalidField.html) when that happens.
+
+:::caution
+SSE endpoints tie up a worker for the entire duration of the connection, similarly to streaming responses. Use them when you need server-pushed updates, and prefer short-lived streams or external realtime infrastructure when you expect a large number of concurrent clients.
+:::
+
+:::caution
+The [`#sse`](pathname:///api/dev/Marten/Handlers/ServerSentEvents.html#sse(*%2Cname%3AString%7CNil%3Dnil%2Cretry%3AInt32%7CNil%3Dnil%2Cstatus%3A%3A%3AHTTP%3A%3AStatus%7CInt32%3D200%2C%26block%3AHTTP%3A%3ASSE%3A%3AStream-%3E)-instance-method) block (and lazy iterators passed to [`#sse`](pathname:///api/dev/Marten/Handlers/ServerSentEvents.html#sse(*%2Cevents%3AIterator(T)%2Cname%3AString%7CNil%3Dnil%2Cretry%3AInt32%7CNil%3Dnil%2Cstatus%3A%3A%3AHTTP%3A%3AStatus%7CInt32%3D200)forallT-instance-method) with `events:`) run when the response is written by the server — **after** the middleware stack has finished, including session persistence. Session or flash changes made inside the stream will not be saved. Perform those updates before returning the SSE response.
+:::
+
+:::caution
+When the client disconnects, writes to the stream may raise `HTTP::Server::ClientError`. Long-lived loops should rescue that error and break so the handler can finish cleanly:
+
+```crystal
+sse do |stream|
+  loop do
+    stream.write(next_payload)
+    sleep 1.second
+  rescue HTTP::Server::ClientError
+    break
+  end
+end
+```
+:::

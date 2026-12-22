@@ -139,6 +139,56 @@ describe Marten::Server::Handlers::HandlerResponseConverter do
 
       output_io.slices.map { |slice| String.new(slice) }.should eq ["foo", "bar", "xyz", "test"]
     end
+
+    it "streams a live response's content as expected" do
+      output_io = Marten::Server::Handlers::HandlerResponseConverterSpec::StreamedIO.new
+
+      ctx = HTTP::Server::Context.new(
+        request: ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept-Language" => "FR,en;q=0.5"}
+        ),
+        response: ::HTTP::Server::Response.new(io: IO::Memory.new)
+      )
+      ctx.response.output = output_io
+
+      response = Marten::HTTP::Response::Live.new do |io|
+        io.print("foo")
+        io.flush
+        io.print("bar")
+        io.flush
+      end
+
+      test = Marten::Server::Handlers::HandlerResponseConverterSpec::Test.new
+      test.convert_handler_response(ctx, response)
+
+      output_io.to_s.should eq "foobar"
+    end
+
+    it "streams a Server-Sent Events response as expected" do
+      output_io = Marten::Server::Handlers::HandlerResponseConverterSpec::StreamedIO.new
+
+      ctx = HTTP::Server::Context.new(
+        request: ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept-Language" => "FR,en;q=0.5"}
+        ),
+        response: ::HTTP::Server::Response.new(io: IO::Memory.new)
+      )
+      ctx.response.output = output_io
+
+      response = Marten::HTTP::Response::Live::ServerSentEvents.new do |stream|
+        stream.write("hello", id: "1")
+        stream.ping
+      end
+
+      test = Marten::Server::Handlers::HandlerResponseConverterSpec::Test.new
+      test.convert_handler_response(ctx, response)
+
+      output_io.to_s.should eq "id: 1\ndata: hello\n\n:\n\n"
+    end
   end
 end
 

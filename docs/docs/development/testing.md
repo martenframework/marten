@@ -163,6 +163,36 @@ By default, CSRF checks are disabled for requests issued by the test client. If 
 
 Responses returned by the test client are instances of the standard [`Marten::HTTP::Response`](pathname:///api/dev/Marten/HTTP/Response.html) class. As such you can easily access response attributes such as the status code, the content and content type, cookies, and headers in your specs in order to verify that the expected response was returned by your handler.
 
+#### Testing streaming and Server-Sent Events responses
+
+Streaming and [Server-Sent Events](../handlers-and-http/introduction.md#server-sent-events) responses do not expose their body through [`#content`](pathname:///api/dev/Marten/HTTP/Response.html#content%3AString-instance-method). The test client still executes the stream while handling the request, so specs should use finite streams; an infinite SSE loop will hang the example.
+
+For a live SSE response, capture the payload by writing it to an IO:
+
+```crystal
+response = Marten::Spec.client.get("/notifications")
+
+response.status.should eq 200
+response.content_type.should eq "text/event-stream"
+response.should be_a Marten::HTTP::Response::Live::ServerSentEvents
+
+io = IO::Memory.new
+response.as(Marten::HTTP::Response::Writable).write_to(io)
+io.to_s.should contain("data:")
+```
+
+Calling [`#write_to`](pathname:///api/dev/Marten/HTTP/Response/Writable.html#write_to(io%3AIO)%3ANil-instance-method) runs the live callback again, so the handler should be safe to execute more than once in specs.
+
+For an iterator-based SSE response, the test client consumes [`#streamed_content`](pathname:///api/dev/Marten/HTTP/Response/Streaming.html#streamed_content%3AIterator(String)-instance-method) while writing the response. Specs can still assert the status, content type, headers, and response class on the client response. To inspect the encoded events themselves, call [`#write_to`](pathname:///api/dev/Marten/HTTP/Response/Writable.html#write_to(io%3AIO)%3ANil-instance-method) only if the iterator can be consumed again, or exercise the handler without the test client so the iterator has not already been read:
+
+```crystal
+response = Marten::Spec.client.get("/updates")
+
+response.status.should eq 200
+response.content_type.should eq "text/event-stream"
+response.should be_a Marten::HTTP::Response::Streaming::ServerSentEvents
+```
+
 #### Exceptions
 
 It is important to note that exceptions raised in your handlers will be visible from your spec. This means that you should use the standard [`#expect_raises`](https://crystal-lang.org/api/Spec/Expectations.html#expect_raises%28klass%3AT.class%2Cmessage%3AString%7CRegex%7CNil%3Dnil%2Cfile%3D__FILE__%2Cline%3D__LINE__%2C%26%29forallT-instance-method) expectation helper to verify that these exceptions are indeed raised.

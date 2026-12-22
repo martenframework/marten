@@ -201,6 +201,108 @@ describe Marten::Middleware::GZip do
       response.headers[:CONTENT_LENGTH].should eq response.content.bytesize.to_s
     end
 
+    it "does not compress streaming responses" do
+      middleware = Marten::Middleware::GZip.new
+
+      response = middleware.call(
+        Marten::HTTP::Request.new(
+          ::HTTP::Request.new(
+            method: "GET",
+            resource: "/",
+            headers: HTTP::Headers{
+              "Host"            => "example.com",
+              "Accept-Encoding" => "gzip, deflate, br",
+            }
+          )
+        ),
+        -> {
+          Marten::HTTP::Response::Streaming.new(
+            (["It works!"] * 100).each,
+            content_type: "text/plain",
+            status: 200
+          )
+        }
+      )
+
+      response.headers[:CONTENT_ENCODING]?.should be_nil
+      response.should be_a Marten::HTTP::Response::Streaming
+    end
+
+    it "does not compress live responses" do
+      middleware = Marten::Middleware::GZip.new
+
+      response = middleware.call(
+        Marten::HTTP::Request.new(
+          ::HTTP::Request.new(
+            method: "GET",
+            resource: "/",
+            headers: HTTP::Headers{
+              "Host"            => "example.com",
+              "Accept-Encoding" => "gzip, deflate, br",
+            }
+          )
+        ),
+        -> {
+          Marten::HTTP::Response::Live.new(content_type: "text/plain") do |io|
+            io.print("It works!" * 100)
+          end
+        }
+      )
+
+      response.headers[:CONTENT_ENCODING]?.should be_nil
+      response.should be_a Marten::HTTP::Response::Live
+    end
+
+    it "does not compress Server-Sent Events responses" do
+      middleware = Marten::Middleware::GZip.new
+
+      response = middleware.call(
+        Marten::HTTP::Request.new(
+          ::HTTP::Request.new(
+            method: "GET",
+            resource: "/",
+            headers: HTTP::Headers{
+              "Host"            => "example.com",
+              "Accept-Encoding" => "gzip, deflate, br",
+            }
+          )
+        ),
+        -> {
+          Marten::HTTP::Response::Live::ServerSentEvents.new do |stream|
+            stream.write("It works!" * 100)
+          end
+        }
+      )
+
+      response.headers[:CONTENT_ENCODING]?.should be_nil
+      response.should be_a Marten::HTTP::Response::Live::ServerSentEvents
+    end
+
+    it "does not compress iterator-based Server-Sent Events responses" do
+      middleware = Marten::Middleware::GZip.new
+
+      response = middleware.call(
+        Marten::HTTP::Request.new(
+          ::HTTP::Request.new(
+            method: "GET",
+            resource: "/",
+            headers: HTTP::Headers{
+              "Host"            => "example.com",
+              "Accept-Encoding" => "gzip, deflate, br",
+            }
+          )
+        ),
+        -> {
+          Marten::HTTP::Response::Streaming::ServerSentEvents.new(
+            (["data: #{"It works!" * 100}\n\n"]).each
+          )
+        }
+      )
+
+      response.headers[:CONTENT_ENCODING]?.should be_nil
+      response.should be_a Marten::HTTP::Response::Streaming::ServerSentEvents
+    end
+
     it "adds a random number of bytes to mitigate the BREACH attack" do
       middleware = Marten::Middleware::GZipSpec::DeterministicMiddleware.new
 

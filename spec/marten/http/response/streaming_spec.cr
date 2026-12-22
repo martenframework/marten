@@ -53,4 +53,15 @@ describe Marten::HTTP::Response::Streaming do
       response.streamed_content.to_a.should eq ["xyz", "test"]
     end
   end
+
+  describe "#write_to" do
+    it "writes each streamed content chunk to the provided IO" do
+      response = Marten::HTTP::Response::Streaming.new(["foo", "bar", "xyz"].each)
+
+      io = IO::Memory.new
+      response.write_to(io)
+
+      io.to_s.should eq "foobarxyz"
+    end
+  end
 end

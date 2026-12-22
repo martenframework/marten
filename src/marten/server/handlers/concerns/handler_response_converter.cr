@@ -16,13 +16,8 @@ module Marten
             response.cookies.set_cookies.each { |cookie| context.response.cookies << cookie }
           end
 
-          if response.is_a?(HTTP::Response::Streaming)
-            # We iterate over the streamed content iterator: at every iteration we write the obtained content to the
-            # response and then we call #flush to ensure the client receives the message.
-            response.streamed_content.each do |content|
-              context.response.print(content)
-              context.response.flush
-            end
+          if response.is_a?(HTTP::Response::Writable)
+            response.write_to(context.response)
           else
             context.response.print(response.content)
           end

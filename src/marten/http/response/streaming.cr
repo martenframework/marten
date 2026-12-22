@@ -1,8 +1,13 @@
+require "./concerns/writable"
+require "./streaming/**"
+
 module Marten
   module HTTP
     class Response
       # Represents a streaming HTTP response, with an iterator of strings as a content.
       class Streaming < Response
+        include Writable
+
         # Returns the response's content iterator.
         getter streamed_content
 
@@ -27,6 +32,14 @@ module Marten
           raise NotImplementedError.new(
             "This response has no content, please use the #streamed_content= method instead."
           )
+        end
+
+        # Writes each streamed content chunk to the provided IO, flushing after every chunk.
+        def write_to(io : IO) : Nil
+          streamed_content.each do |content|
+            io.print(content)
+            io.flush
+          end
         end
       end
     end

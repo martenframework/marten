@@ -15,12 +15,10 @@ module Marten
         def initialize(parser : Parser, source : String)
           parts = split_smartly(source)
 
-          if parts.last == CONTEXTUAL
-            @isolated = false
-            parts.pop
-          elsif parts.last == ISOLATED
-            @isolated = true
-            parts.pop
+          # A trailing `isolated` or `contextual` keyword is the inclusion mode, unless it is the template name itself
+          # or part of an assignment value (eg. `name = isolated` or `name = var | default: isolated`).
+          if parts.size > 2 && (parts.last == CONTEXTUAL || parts.last == ISOLATED) && !parts[-2].matches?(/[=:|]\z/)
+            @isolated = parts.pop == ISOLATED
           else
             @isolated = Marten.settings.templates.isolated_inclusions?
           end

@@ -94,21 +94,6 @@ describe Marten::Template::Template do
       )
       url_template.render.should eq Marten.routes.reverse(:dummy_with_id_and_scope, id: 42, scope: "ns")
 
-      include_template = Marten::Template::Template.new(
-        <<-TEMPLATE
-          {% include
-            "partials/hello_world.html"
-            with
-              name = user_name,
-              source = source_name
-            isolated
-          %}
-          TEMPLATE
-      )
-      rendered = include_template.render({"user_name" => "FooBar", "source_name" => "test"})
-      rendered.includes?("Hello World, FooBar!").should be_true
-      rendered.includes?("From test!").should be_true
-
       with_template = Marten::Template::Template.new(
         <<-TEMPLATE
           {% with

@@ -213,11 +213,12 @@ describe Marten::Template::Parser::Lexer do
     end
 
     it "tokenizes a comment whose string literal contains the comment end delimiter" do
-      lexer = Marten::Template::Parser::Lexer.new(%({# say "#}" #}))
-      tokens = lexer.tokenize
+      [%({# say "#}" #}), %({#\n  say "#}"\n#}), %q({# say "foo \#} bar" #})].each do |template|
+        tokens = Marten::Template::Parser::Lexer.new(template).tokenize
 
-      tokens.size.should eq 1
-      tokens[0].type.comment?.should be_true
+        tokens.size.should eq 1
+        tokens[0].type.comment?.should be_true
+      end
     end
 
     it "tokenizes multi-line variables and tags whose string literals contain end delimiters" do
@@ -252,6 +253,54 @@ describe Marten::Template::Parser::Lexer do
       tokens[1].line_number.should eq 3
       tokens[2].type.comment?.should be_true
       tokens[2].line_number.should eq 5
+    end
+
+    it "does not pair quotes inside a comment with quotes outside of it" do
+      {
+        "{# Don't remove #} It's important\n{# end #}"     => " It's important\n",
+        "{# it's #} a {# b's #}"                           => " a ",
+        %({# 5" wide #}<div class="box">hi</div>)          => %(<div class="box">hi</div>),
+        %({# 5" wide #}<div class="box">hi</div>{# end #}) => %(<div class="box">hi</div>),
+        "{# '90s style #}<p>hi</p>"                        => "<p>hi</p>",
+        "{# '90s style #}<p>hi</p>\n{# end #}"             => "<p>hi</p>\n",
+        "{# '90s style #}<p>hi</p>{# It's the end #}"      => "<p>hi</p>",
+        %({# "hello!" #}<p>hi</p>{# "world" #})            => "<p>hi</p>",
+        %({# "" #}<p>hi</p>{# "world" #})                  => "<p>hi</p>",
+      }.each do |template, text|
+        tokens = Marten::Template::Parser::Lexer.new(template).tokenize
+
+        tokens[0].type.comment?.should be_true
+        tokens[1].type.text?.should be_true
+        tokens[1].content.should eq text
+      end
+    end
+
+    it "does not let stray delimiters or comment strings swallow the end tag of a verbatim block" do
+      [
+        "A stray {%\n{% endverbatim %}",
+        "A stray {{\n{% endverbatim %}",
+        "A stray {#\n{% endverbatim %} {# later #}",
+        %({# "a!" #} {% endverbatim %} {# "end" #}),
+        "{# '90s #} {% endverbatim %} {# it's #}",
+        %({# " #} {% endverbatim %}" #}),
+      ].each do |body|
+        tokens = Marten::Template::Parser::Lexer.new("{% verbatim %}\n#{body}\n{{ after }}").tokenize
+
+        tokens.count { |t| t.type.tag? && t.content == "endverbatim" }.should eq 1
+        tokens.last.type.variable?.should be_true
+        tokens.last.content.should eq "after"
+      end
+    end
+
+    it "tokenizes very long tokens and stray delimiters in large templates" do
+      tokens = Marten::Template::Parser::Lexer.new("{# #{"a" * 70_000} #}{% #{"a" * 70_000} %}").tokenize
+      tokens.size.should eq 2
+      tokens[0].type.comment?.should be_true
+      tokens[1].type.tag?.should be_true
+
+      tokens = Marten::Template::Parser::Lexer.new("{# stray\n#{"<p>hello</p>\n" * 6_000}{# end #}").tokenize
+      tokens.size.should eq 1
+      tokens[0].type.comment?.should be_true
     end
 
     it "is able to extract multi-line comments, variables, and tags with accurate line numbers" do

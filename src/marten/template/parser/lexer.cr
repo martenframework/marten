@@ -39,43 +39,64 @@ module Marten
         private COMMENT_START = "{#"
         private COMMENT_END   = "#}"
 
-        # A closing delimiter ends a token only outside a quoted string. `.*?` stops at the first
-        # `%}`, `}}`, or `#}`, which splits `{{ "}}" }}` and `{% assign x = "%}" %}` in half.
-        # In comments, quoted strings stay within a single line and unmatched quotes (such as
-        # apostrophes in prose) fall back to matching a single character so comments like
-        # `{# don't ... #}` still close at `#}`.
+        # A `{` that starts neither a comment nor the end tag of a verbatim block.
+        private COMMENT_STRING_BRACE_RE = /\{(?!\#|%-?\s*endverbatim\b)/
+
+        # Ensures that the current comment closes before another comment or a verbatim end tag starts.
+        private COMMENT_CLOSES_RE = /(?=(?:[^{\#]++|#{COMMENT_STRING_BRACE_RE}|\#(?!\}))*+\#\})/
+
+        # A closing delimiter ends a token only outside a quoted string, so `{{ "}}" }}` and
+        # `{% assign x = "%}" %}` stay whole. Tags and variables may span lines but cannot contain an
+        # unquoted opening delimiter: a stray `{%` or `{{` is kept as raw text instead of swallowing the
+        # next token (such as `{% endverbatim %}`).
+        #
+        # In comments, a quote that is not preceded by a word character (so `Don't` and `5"` are prose)
+        # opens a single-line string. A string containing `#}` is only kept when the comment still closes
+        # after it (see `COMMENT_CLOSES_RE`); otherwise its quote is a plain character. Comment strings
+        # never contain `{#` after a `#}`, nor `{% endverbatim`.
+        #
+        # Loops consume runs of characters and are possessive, which keeps matching linear and long
+        # tokens from exhausting the PCRE2 JIT stack.
+        #
+        # ponytail: a comment never spans `{% endverbatim` so that a stray `{#` inside a verbatim block
+        # cannot swallow its end tag; a verbatim-aware sequential scanner would remove this special case.
         private TOKENIZER_RE = /
           (
             \{%-?
-              (?>
-                [^"']
-                |
-                "(?:\\.|[^"\\])*"
-                |
-                '(?:\\.|[^'\\])*'
-              )*?
+              (?:
+                [^"'%{]++
+                | "(?:[^"\\]++|\\.)*+"
+                | '(?:[^'\\]++|\\.)*+'
+                | %(?!\})
+                | \{(?![%{\#])
+              )*+
               -?
               %\}
             |
             \{\{-?
-              (?>
-                [^"']
-                |
-                "(?:\\.|[^"\\])*"
-                |
-                '(?:\\.|[^'\\])*'
-              )*?
+              (?:
+                [^"'}{]++
+                | "(?:[^"\\]++|\\.)*+"
+                | '(?:[^'\\]++|\\.)*+'
+                | \}(?!\})
+                | \{(?![%{\#])
+              )*+
               -?
               \}\}
             |
             \{\#-?
-              (?>
-                "(?:\\.|[^"\\\n])*"
-                |
-                '(?:\\.|[^'\\\n])*'
-                |
-                [\s\S]
-              )*?
+              (?:
+                [^"'\#{]++
+                | (?<!\w)"
+                  (?:[^"\\\#{\n]++|\\(?=\#\})|\\.|\#(?!\})|#{COMMENT_STRING_BRACE_RE})*+
+                  (?:"|\#\}(?:[^"\\{\n]++|\\.|#{COMMENT_STRING_BRACE_RE})*+"#{COMMENT_CLOSES_RE})
+                | (?<!\w)'
+                  (?:[^'\\\#{\n]++|\\(?=\#\})|\\.|\#(?!\})|#{COMMENT_STRING_BRACE_RE})*+
+                  (?:'|\#\}(?:[^'\\{\n]++|\\.|#{COMMENT_STRING_BRACE_RE})*+'#{COMMENT_CLOSES_RE})
+                | ["']
+                | \#(?!\})
+                | \{(?!%-?\s*endverbatim\b)
+              )*+
               -?
               \#\}
           )

@@ -15,12 +15,10 @@ module Marten
         def initialize(parser : Parser, source : String)
           parts = split_smartly(source)
 
-          if parts.last == CONTEXTUAL
-            @isolated = false
-            parts.pop
-          elsif parts.last == ISOLATED
-            @isolated = true
-            parts.pop
+          # A trailing `isolated` or `contextual` keyword is the inclusion mode, unless it is the template name itself
+          # or part of an assignment value (eg. `name = isolated` or `name = var | default: isolated`).
+          if parts.size > 2 && (parts.last == CONTEXTUAL || parts.last == ISOLATED) && !parts[-2].matches?(/[=:|]\z/)
+            @isolated = parts.pop == ISOLATED
           else
             @isolated = Marten.settings.templates.isolated_inclusions?
           end
@@ -46,12 +44,14 @@ module Marten
           @template_name_expression = FilterExpression.new(parts[1])
 
           @assignments = {} of String => FilterExpression
-          extract_assignments(source).each do |name, value|
-            if @assignments.has_key?(name)
-              raise Errors::InvalidSyntax.new("Malformed include tag: '#{name}' variable defined more than once")
-            end
+          if parts.size > 3
+            extract_assignments(parts[3..].join(' ')).each do |name, value|
+              if @assignments.has_key?(name)
+                raise Errors::InvalidSyntax.new("Malformed include tag: '#{name}' variable defined more than once")
+              end
 
-            @assignments[name] = FilterExpression.new(value)
+              @assignments[name] = FilterExpression.new(value)
+            end
           end
         end
 

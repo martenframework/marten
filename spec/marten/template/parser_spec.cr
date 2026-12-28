@@ -175,6 +175,20 @@ describe Marten::Template::Parser do
         nodes.render(Marten::Template::Context.new).should eq "Inner"
       end
     end
+
+    context "with multi-line delimiters" do
+      it "reports accurate line numbers in invalid syntax errors during or after multi-line tokens" do
+        {
+          "{# line 1\nline 2\nline 3 #}\n{% %}" => "Empty tag detected on line 4",
+          "Hello\n{{\n}}"                       => "Empty variable detected on line 2",
+          "Hello\n{%\n%}"                       => "Empty tag detected on line 2",
+        }.each do |source, message|
+          expect_raises(Marten::Template::Errors::InvalidSyntax, message) do
+            Marten::Template::Parser.new(source).parse
+          end
+        end
+      end
+    end
   end
 
   describe "#apply_block_end_trim" do

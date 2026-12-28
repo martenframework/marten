@@ -46,6 +46,61 @@ describe Marten::Template::Tag::Include do
       output.includes?("From !").should be_true
     end
 
+    it "can initialize an include tag with unquoted variable assignments in isolated mode across multiple lines" do
+      parser = Marten::Template::Parser.new("")
+      tag = Marten::Template::Tag::Include.new(
+        parser,
+        %{include "partials/hello_world.html" with\n  name = user_name,\n  other = other_var\n  isolated}
+      )
+
+      output = tag.render(
+        Marten::Template::Context{"user_name" => "FooBar", "other_var" => "test", "source" => "default source"}
+      )
+
+      output.includes?("Hello World, FooBar!").should be_true
+      output.includes?("From !").should be_true
+    end
+
+    it "treats a trailing isolated or contextual keyword following an equal sign as an assignment value" do
+      {"name = isolated" => false, "name= contextual" => true}.each do |assignment, isolated_inclusions|
+        with_overridden_setting("templates.isolated_inclusions", isolated_inclusions) do
+          parser = Marten::Template::Parser.new("")
+          tag = Marten::Template::Tag::Include.new(parser, %{include "partials/hello_world.html" with #{assignment}})
+
+          output = tag.render(
+            Marten::Template::Context{"isolated" => "FooBar", "contextual" => "FooBar", "source" => "test"}
+          )
+
+          output.includes?("Hello World, FooBar!").should be_true
+          output.includes?(isolated_inclusions ? "From !" : "From test!").should be_true
+        end
+      end
+    end
+
+    it "treats a trailing isolated keyword used as a filter argument as part of the assignment value" do
+      with_overridden_setting("templates.isolated_inclusions", false) do
+        parser = Marten::Template::Parser.new("")
+        tag = Marten::Template::Tag::Include.new(
+          parser,
+          %{include "partials/hello_world.html" with name = unknown | default: isolated}
+        )
+
+        output = tag.render(Marten::Template::Context{"isolated" => "FooBar", "source" => "test"})
+
+        output.includes?("Hello World, FooBar!").should be_true
+        output.includes?("From test!").should be_true
+      end
+    end
+
+    it "treats a single isolated argument as the template name expression" do
+      parser = Marten::Template::Parser.new("")
+      tag = Marten::Template::Tag::Include.new(parser, %{include isolated})
+
+      output = tag.render(Marten::Template::Context{"isolated" => "partials/hello_world.html", "name" => "FooBar"})
+
+      output.includes?("Hello World, FooBar!").should be_true
+    end
+
     it "can initialize an include tag without assignments in contextual mode" do
       parser = Marten::Template::Parser.new("")
       tag = Marten::Template::Tag::Include.new(parser, %{include "partials/hello_world.html" contextual})

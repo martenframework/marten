@@ -11,7 +11,7 @@ module Marten
           assignments = [] of Tuple(String, String)
 
           source.scan(ASSIGNMENT_RE) do |m|
-            assignments << {m.captures[0].not_nil!, m.captures[1].not_nil!}
+            assignments << {m.captures[0].not_nil!, m.captures[1].not_nil!.strip}
           end
 
           assignments

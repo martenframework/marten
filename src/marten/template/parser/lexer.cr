@@ -12,22 +12,51 @@ module Marten
 
         # Processes the template source and returns an array of lexical tokens.
         def tokenize : Array(Token)
-          # We are going to iterate over the raw template by splitting it so that raw text bits and template structures
-          # (tags, variables and comments) can be processed separately. Each iteration will result in the creation of
-          # corresponding token. When splitting a raw template like this, the first string in the resulting array will
-          # always be a possible raw text token (even if it is an empty string), hence why `is_text` is equal to `true`
-          # at the beginning. We also need to track line numbers for debugging purposes while handling the special
-          # `{% verbatim %}...{% endverbatim %}` tag that allows to disable template parsing for specific portions of
-          # templates.
-          is_text = true
+          # We scan the raw template for tags, variables, and comments, and keep the text between those structures.
+          # Line numbers are tracked for debugging. Inside a `{% verbatim %}` block, template structures are kept as
+          # raw text, except for the matching `{% endverbatim %}` tag, which must still be recognized when a stray
+          # `{#`, `{%`, or `{{` would otherwise swallow it.
+          tokens = [] of Token
           verbatim = false
           line_number = 1
+          pos = 0
 
-          @source.split(TOKENIZER_RE).compact_map do |bit|
-            token, verbatim, line_number = process_raw_token(bit, is_text, verbatim, line_number) if !bit.empty?
-            is_text = !is_text
-            token
+          while pos < @source.size
+            if verbatim
+              end_index = verbatim.is_a?(String) ? endverbatim_index(pos, verbatim) : nil
+              match = TOKENIZER_RE.match(@source, pos)
+
+              if match && (end_index.nil? || match.end <= end_index)
+                line_number = emit_text(tokens, pos, match.begin, line_number)
+                token, verbatim, line_number = process_raw_token(match[0], false, verbatim, line_number)
+                tokens << token
+                pos = match.end
+              elsif end_index
+                line_number = emit_text(tokens, pos, end_index, line_number)
+                end_match = TAG_RE.match!(@source, end_index)
+                token, verbatim, line_number = process_raw_token(end_match[0], false, verbatim, line_number)
+                tokens << token
+                pos = end_match.end
+              else
+                emit_text(tokens, pos, @source.size, line_number)
+                break
+              end
+            else
+              match = TOKENIZER_RE.match(@source, pos)
+
+              unless match
+                emit_text(tokens, pos, @source.size, line_number)
+                break
+              end
+
+              line_number = emit_text(tokens, pos, match.begin, line_number)
+              token, verbatim, line_number = process_raw_token(match[0], false, verbatim, line_number)
+              tokens << token
+              pos = match.end
+            end
           end
+
+          tokens
         end
 
         private TAG_START = "{%"
@@ -39,10 +68,10 @@ module Marten
         private COMMENT_START = "{#"
         private COMMENT_END   = "#}"
 
-        # A `{` that starts neither a comment nor the end tag of a verbatim block.
-        private COMMENT_STRING_BRACE_RE = /\{(?!\#|%-?\s*endverbatim\b)/
+        # A `{` that does not start a comment.
+        private COMMENT_STRING_BRACE_RE = /\{(?!\#)/
 
-        # Ensures that the current comment closes before another comment or a verbatim end tag starts.
+        # Ensures that the current comment closes before another comment starts.
         private COMMENT_CLOSES_RE = /(?=(?:[^{\#]++|#{COMMENT_STRING_BRACE_RE}|\#(?!\}))*+\#\})/
 
         # A closing delimiter ends a token only outside a quoted string, so `{{ "}}" }}` and
@@ -53,25 +82,25 @@ module Marten
         # In comments, a quote that is not preceded by a word character (so `Don't` and `5"` are prose)
         # opens a single-line string. A string containing `#}` is only kept when the comment still closes
         # after it (see `COMMENT_CLOSES_RE`); otherwise its quote is a plain character. Comment strings
-        # never contain `{#` after a `#}`, nor `{% endverbatim`.
+        # never contain `{#` after a `#}`.
         #
         # Loops consume runs of characters and are possessive, which keeps matching linear and long
         # tokens from exhausting the PCRE2 JIT stack.
-        #
-        # ponytail: a comment never spans `{% endverbatim` so that a stray `{#` inside a verbatim block
-        # cannot swallow its end tag; a verbatim-aware sequential scanner would remove this special case.
+        private TAG_RE = /
+          \{%-?
+            (?:
+              [^"'%{]++
+              | "(?:[^"\\]++|\\.)*+"
+              | '(?:[^'\\]++|\\.)*+'
+              | %(?!\})
+              | \{(?![%{\#])
+            )*+
+            -?
+            %\}
+        /x
         private TOKENIZER_RE = /
           (
-            \{%-?
-              (?:
-                [^"'%{]++
-                | "(?:[^"\\]++|\\.)*+"
-                | '(?:[^'\\]++|\\.)*+'
-                | %(?!\})
-                | \{(?![%{\#])
-              )*+
-              -?
-              %\}
+            #{TAG_RE}
             |
             \{\{-?
               (?:
@@ -95,7 +124,7 @@ module Marten
                   (?:'|\#\}(?:[^'\\{\n]++|\\.|#{COMMENT_STRING_BRACE_RE})*+'#{COMMENT_CLOSES_RE})
                 | ["']
                 | \#(?!\})
-                | \{(?!%-?\s*endverbatim\b)
+                | \{
               )*+
               -?
               \#\}
@@ -103,6 +132,31 @@ module Marten
         /x
 
         private VERBATIM_TAG_NAME = "verbatim"
+
+        private def emit_text(tokens, pos, finish, line_number)
+          if finish > pos
+            text = @source[pos...finish]
+            tokens << Token.new(TokenType::TEXT, text, line_number)
+            line_number += text.count('\n')
+          end
+
+          line_number
+        end
+
+        private def endverbatim_index(pos, verbatim) : Int32?
+          search_from = pos
+
+          while index = @source.index(TAG_START, search_from)
+            if (match = TAG_RE.match(@source, index)) && match.begin == index
+              content, _, _ = extract_delimited_content(match[0], TAG_START, TAG_END)
+              return index if content.strip == verbatim
+
+              search_from = match.end
+            else
+              search_from = index + TAG_START.size
+            end
+          end
+        end
 
         private def process_raw_token(raw_token, is_text, verbatim, line_number)
           if !is_text && raw_token.starts_with?(TAG_START)

@@ -275,6 +275,19 @@ describe Marten::Template::Parser::Lexer do
       end
     end
 
+    it "tokenizes a comment that contains an endverbatim tag" do
+      [
+        "{# Wrap examples in {% verbatim %} and {% endverbatim %} #}",
+        %({# "{% endverbatim %}" #}),
+        "{# {%- endverbatim %} #}",
+      ].each do |template|
+        tokens = Marten::Template::Parser::Lexer.new(template).tokenize
+
+        tokens.size.should eq 1
+        tokens[0].type.comment?.should be_true
+      end
+    end
+
     it "does not let stray delimiters or comment strings swallow the end tag of a verbatim block" do
       [
         "A stray {%\n{% endverbatim %}",

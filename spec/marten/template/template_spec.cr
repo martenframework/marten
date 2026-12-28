@@ -114,5 +114,10 @@ describe Marten::Template::Template do
       )
       assign_template.render({"name" => "hello"}).should eq "HELLO"
     end
+
+    it "does not render a comment that contains an endverbatim tag" do
+      template = Marten::Template::Template.new("a{# Wrap examples in {% verbatim %} and {% endverbatim %} #}b")
+      template.render.should eq "ab"
+    end
   end
 end

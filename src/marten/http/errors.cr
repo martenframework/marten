@@ -47,6 +47,12 @@ module Marten
       # attacks.
       class UnexpectedHost < SuspiciousOperation; end
 
+      # Represents an error raised when an unauthorized response (401) should be returned by the server.
+      #
+      # This error can be raised in order to indicate to the Marten server that an unauthorized response (401) should be
+      # returned to the client.
+      class Unauthorized < Exception; end
+
       # Represents an error raised when a condition is not met on a particular request, eg. because a middleware was not
       # applied as expected.
       class UnmetRequestCondition < Exception; end

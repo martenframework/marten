@@ -106,6 +106,12 @@ Default: `Marten::Handlers::Defaults::BadRequest`
 
 The handler class that should generate responses for Bad Request responses (HTTP 400). Please refer to [Error handlers](../../handlers-and-http/error-handlers.md) to learn more about error handlers.
 
+### `handler401`
+
+Default: `Marten::Handlers::Defaults::Unauthorized`
+
+The handler class that should generate responses for Unauthorized responses (HTTP 401). Please refer to [Error handlers](../../handlers-and-http/error-handlers.md) to learn more about error handlers.
+
 ### `handler403`
 
 Default: `Marten::Handlers::Defaults::PermissionDenied`

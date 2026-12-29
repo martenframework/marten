@@ -6,6 +6,7 @@ module Marten
 
       @cache_store : Cache::Store::Base
       @handler400 : Handlers::Base.class
+      @handler401 : Handlers::Base.class
       @handler403 : Handlers::Base.class
       @handler404 : Handlers::Base.class
       @handler500 : Handlers::Base.class
@@ -59,6 +60,9 @@ module Marten
 
       # Returns the configured handler class that should generate responses for Bad Request responses (HTTP 400).
       getter handler400
+
+      # Returns the configured handler class that should generate responses for Unauthorized responses (HTTP 401).
+      getter handler401
 
       # Returns the configured handler class that should generate responses for Permission Denied responses (HTTP 403).
       getter handler403
@@ -176,6 +180,9 @@ module Marten
 
       # Allows to set the handler class that should generate responses for Bad Request responses (HTTP 400).
       setter handler400
+
+      # Allows to set the handler class that should generate responses for Unauthorized responses (HTTP 401).
+      setter handler401
 
       # Allows to set the handler class that should generate responses for Permission Denied responses (HTTP 403).
       setter handler403
@@ -300,6 +307,7 @@ module Marten
         ]
         @debug = false
         @handler400 = Handlers::Defaults::BadRequest
+        @handler401 = Handlers::Defaults::Unauthorized
         @handler403 = Handlers::Defaults::PermissionDenied
         @handler404 = Handlers::Defaults::PageNotFound
         @handler500 = Handlers::Defaults::ServerError

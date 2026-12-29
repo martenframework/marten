@@ -15,6 +15,8 @@ module Marten
           process_suspicious_operation_error(context, ex)
         rescue ex : Marten::HTTP::Errors::PermissionDenied
           process_permission_denied_error(context, ex)
+        rescue ex : Marten::HTTP::Errors::Unauthorized
+          process_unauthorized_error(context, ex)
         rescue ex : Exception
           process_server_error(context, ex)
         end
@@ -64,6 +66,12 @@ module Marten
             bind_error(handler, error)
           end
 
+          convert_handler_response(context, handler.dispatch.as(HTTP::Response))
+        end
+
+        private def process_unauthorized_error(context, error)
+          handler = Marten.settings.handler401.new(context.marten.request)
+          bind_error(handler, error)
           convert_handler_response(context, handler.dispatch.as(HTTP::Response))
         end
       end

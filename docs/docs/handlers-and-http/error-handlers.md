@@ -13,6 +13,7 @@ Marten provides default error handlers for the following situations:
 * when **a record or a route is not found**, it will return a default Page Not Found (404) response
 * when **an unexpected error occurs**, it will return a default Internal Server Error (500) response
 * when **a suspicious operation is detected**, it will return a default Bad Request (400) response
+* when **authentication is required**, it will return a default Unauthorized (401) response
 * when **an action is forbidden**, it will return a default Forbidden (403) response
 
 Note that you don't need to manually interact with these default error handlers: they are automatically used by the Marten server when the above error conditions are met.
@@ -52,6 +53,10 @@ If your project is running in debug mode, Marten will automatically show a diffe
 
 A Bad Request (400) response is automatically returned by the [`Marten::Handlers::Defaults::BadRequest`](pathname:///api/dev/Marten/Handlers/Defaults/BadRequest.html) handler when the [`Marten::HTTP::Errors::SuspiciousOperation`](pathname:///api/dev/Marten/HTTP/Errors/SuspiciousOperation.html) exception is raised.
 
+### Unauthorized (401)
+
+An Unauthorized (401) response is automatically returned by the [`Marten::Handlers::Defaults::Unauthorized`](pathname:///api/dev/Marten/Handlers/Defaults/Unauthorized.html) handler when the [`Marten::HTTP::Errors::Unauthorized`](pathname:///api/dev/Marten/HTTP/Errors/Unauthorized.html) exception is raised.
+
 ### Forbidden (403)
 
 A Forbidden (403) response is automatically returned by the [`Marten::Handlers::Defaults::PermissionDenied`](pathname:///api/dev/Marten/Handlers/Defaults/PermissionDenied.html) handler when the [`Marten::HTTP::Errors::PermissionDenied`](pathname:///api/dev/Marten/HTTP/Errors/PermissionDenied.html) exception is raised. CSRF failures raise this exception as well, so they use the same handler.
@@ -67,6 +72,7 @@ These customization options are listed below:
 | Page Not Found (404) | `404.html` | [`handler404`](../development/reference/settings.md#handler404) |
 | Internal Server Error (500) | `500.html` | [`handler500`](../development/reference/settings.md#handler500) |
 | Bad Request (400) | `400.html` | [`handler400`](../development/reference/settings.md#handler400) |
+| Unauthorized (401) | `401.html` | [`handler401`](../development/reference/settings.md#handler401) |
 | Forbidden (403) | `403.html` | [`handler403`](../development/reference/settings.md#handler403) |
 
 For example, you could define a default "Page Not Found" template by defining a `404.html` HTML template file in your project's `templates` folder.

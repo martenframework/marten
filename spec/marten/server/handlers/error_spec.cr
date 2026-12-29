@@ -147,6 +147,29 @@ describe Marten::Server::Handlers::Error do
       output_io.rewind.gets.not_nil!.includes?("The request body is too large")
     end
 
+    it "calls the unauthorized handler in case of a Marten::HTTP::Errors::Unauthorized error" do
+      output_io = IO::Memory.new
+      handler = Marten::Server::Handlers::Error.new
+      handler.next = HTTP::Handler::HandlerProc.new do |ctx|
+        ctx.response.output = output_io
+        raise Marten::HTTP::Errors::Unauthorized.new("This is bad")
+      end
+
+      ctx = HTTP::Server::Context.new(
+        request: ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept-Language" => "FR,en;q=0.5"}
+        ),
+        response: ::HTTP::Server::Response.new(io: IO::Memory.new)
+      )
+
+      handler.call(ctx)
+
+      ctx.response.status_code.should eq 401
+      output_io.rewind.gets.not_nil!.includes?("This is bad")
+    end
+
     it "calls the permission denied handler in case of a Marten::HTTP::Errors::PermissionDenied error" do
       output_io = IO::Memory.new
       handler = Marten::Server::Handlers::Error.new

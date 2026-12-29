@@ -1075,6 +1075,27 @@ describe Marten::Conf::GlobalSettings do
     end
   end
 
+  describe "#handler401" do
+    it "#returns Marten::Handlers::Defaults::Unauthorized by default" do
+      global_settings = Marten::Conf::GlobalSettings.new
+      global_settings.handler401.should eq Marten::Handlers::Defaults::Unauthorized
+    end
+
+    it "returns the configured handler class if explicitly set" do
+      global_settings = Marten::Conf::GlobalSettings.new
+      global_settings.handler401 = Marten::Conf::GlobalSettingsSpec::TestHandler
+      global_settings.handler401.should eq Marten::Conf::GlobalSettingsSpec::TestHandler
+    end
+  end
+
+  describe "#handler401=" do
+    it "allows to configure the handler class used for unauthorized responses" do
+      global_settings = Marten::Conf::GlobalSettings.new
+      global_settings.handler401 = Marten::Conf::GlobalSettingsSpec::TestHandler
+      global_settings.handler401.should eq Marten::Conf::GlobalSettingsSpec::TestHandler
+    end
+  end
+
   describe "#handler403" do
     it "#returns Marten::Handlers::Defaults::PermissionDenied by default" do
       global_settings = Marten::Conf::GlobalSettings.new

@@ -6942,7 +6942,7 @@ class MyHandler < Marten::Handler
 end
 ```
 
-It should be noted that Marten also support a couple of exceptions that can be raised to automatically trigger default error handlers. For example [`Marten::HTTP::Errors::NotFound`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/NotFound.html) can be raised from any handler to force a 404 Not Found response to be returned. Default error handlers can be returned automatically by the framework in many situations (eg. a record is not found, or an unhandled exception is raised); you can learn more about them in [Error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers).
+It should be noted that Marten also support a couple of exceptions that can be raised to automatically trigger default error handlers. For example [`Marten::HTTP::Errors::NotFound`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/NotFound.html) can be raised from any handler to force a 404 Not Found response to be returned, and [`Marten::HTTP::Errors::Unauthorized`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/Unauthorized.html) can be raised to force a 401 Unauthorized response. Default error handlers can be returned automatically by the framework in many situations (eg. a record is not found, or an unhandled exception is raised); you can learn more about them in [Error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers).
 
 ### Exceptions handling
 
@@ -7584,6 +7584,7 @@ Marten provides default error handlers for the following situations:
 * when **a record or a route is not found**, it will return a default Page Not Found (404) response
 * when **an unexpected error occurs**, it will return a default Internal Server Error (500) response
 * when **a suspicious operation is detected**, it will return a default Bad Request (400) response
+* when **authentication is required**, it will return a default Unauthorized (401) response
 * when **an action is forbidden**, it will return a default Forbidden (403) response
 
 Note that you don't need to manually interact with these default error handlers: they are automatically used by the Marten server when the above error conditions are met.
@@ -7623,6 +7624,10 @@ If your project is running in debug mode, Marten will automatically show a diffe
 
 A Bad Request (400) response is automatically returned by the [`Marten::Handlers::Defaults::BadRequest`](https://martenframework.com/docs/api/dev/Marten/Handlers/Defaults/BadRequest.html) handler when the [`Marten::HTTP::Errors::SuspiciousOperation`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/SuspiciousOperation.html) exception is raised.
 
+### Unauthorized (401)
+
+An Unauthorized (401) response is automatically returned by the [`Marten::Handlers::Defaults::Unauthorized`](https://martenframework.com/docs/api/dev/Marten/Handlers/Defaults/Unauthorized.html) handler when the [`Marten::HTTP::Errors::Unauthorized`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/Unauthorized.html) exception is raised.
+
 ### Forbidden (403)
 
 A Forbidden (403) response is automatically returned by the [`Marten::Handlers::Defaults::PermissionDenied`](https://martenframework.com/docs/api/dev/Marten/Handlers/Defaults/PermissionDenied.html) handler when the [`Marten::HTTP::Errors::PermissionDenied`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/PermissionDenied.html) exception is raised. CSRF failures raise this exception as well, so they use the same handler.
@@ -7638,6 +7643,7 @@ These customization options are listed below:
 | Page Not Found (404) | `404.html` | [`handler404`](https://martenframework.com/docs/next/development/reference/settings#handler404) |
 | Internal Server Error (500) | `500.html` | [`handler500`](https://martenframework.com/docs/next/development/reference/settings#handler500) |
 | Bad Request (400) | `400.html` | [`handler400`](https://martenframework.com/docs/next/development/reference/settings#handler400) |
+| Unauthorized (401) | `401.html` | [`handler401`](https://martenframework.com/docs/next/development/reference/settings#handler401) |
 | Forbidden (403) | `403.html` | [`handler403`](https://martenframework.com/docs/next/development/reference/settings#handler403) |
 
 For example, you could define a default "Page Not Found" template by defining a `404.html` HTML template file in your project's `templates` folder.
@@ -13599,6 +13605,12 @@ Default: `Marten::Handlers::Defaults::BadRequest`
 
 The handler class that should generate responses for Bad Request responses (HTTP 400). Please refer to [Error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers) to learn more about error handlers.
 
+### `handler401`
+
+Default: `Marten::Handlers::Defaults::Unauthorized`
+
+The handler class that should generate responses for Unauthorized responses (HTTP 401). Please refer to [Error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers) to learn more about error handlers.
+
 ### `handler403`
 
 Default: `Marten::Handlers::Defaults::PermissionDenied`
@@ -18295,6 +18307,7 @@ It is also possible to return SSE responses from an iterator of events, which re
 * Handlers now support the [`QUERY`](https://martenframework.com/docs/next/handlers-and-http/introduction#writing-handlers) HTTP method through [`#query`](https://martenframework.com/docs/api/dev/Marten/Handlers/Base.html#query-instance-method). `QUERY` is safe and idempotent, and its request body is available through the request's `#data` and `#body` methods. CSRF protection treats `QUERY` as a safe method. The test client also provides [`#query`](https://martenframework.com/docs/api/dev/Marten/Spec/Client.html#query(path%3AString%2Cdata%3AHash|NamedTuple|Nil|String%3Dnil%2Cquery_params%3AHash|NamedTuple|Nil%3Dnil%2Ccontent_type%3AString|Nil%3Dnil%2Cheaders%3AHash|NamedTuple|Nil%3Dnil%2Csecure%3Dfalse)%3AMarten%3A%3AHTTP%3A%3AResponse-instance-method) to issue these requests.
 * Default [error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers) now return a JSON response when the incoming request explicitly accepts `application/json` and does not explicitly accept `text/html`. The payload is an object with a single `error` key. Wildcard `Accept` values such as `*/*` keep the existing HTML or plain-text error responses.
 * Default error handlers now use the associated error message when it is present, and fall back to their default message otherwise. [CSRF](https://martenframework.com/docs/next/security/csrf) failures raise [`Marten::HTTP::Errors::PermissionDenied`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/PermissionDenied.html), so they use the configured 403 handler.
+* Raising [`Marten::HTTP::Errors::Unauthorized`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/Unauthorized.html) now returns a 401 response through the configured [`handler401`](https://martenframework.com/docs/next/development/reference/settings#handler401). The default handler follows the same HTML, plain-text, and JSON behavior as the other [error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers).
 
 #### Schemas
 

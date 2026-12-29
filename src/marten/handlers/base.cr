@@ -295,15 +295,16 @@ module Marten
       # `Marten::Routing::Errors::NoReverseMatch` exception is raised.
       delegate reverse, to: Marten.routes
 
-      private METHOD_DELETE  = "DELETE"
-      private METHOD_GET     = "GET"
-      private METHOD_HEAD    = "HEAD"
-      private METHOD_OPTIONS = "OPTIONS"
-      private METHOD_PATCH   = "PATCH"
-      private METHOD_POST    = "POST"
-      private METHOD_PUT     = "PUT"
-      private METHOD_QUERY   = "QUERY"
-      private METHOD_TRACE   = "TRACE"
+      private METHOD_DELETE                    = "DELETE"
+      private METHOD_GET                       = "GET"
+      private METHOD_HEAD                      = "HEAD"
+      private METHOD_NOT_ALLOWED_ERROR_MESSAGE = "405 Method Not Allowed"
+      private METHOD_OPTIONS                   = "OPTIONS"
+      private METHOD_PATCH                     = "PATCH"
+      private METHOD_POST                      = "POST"
+      private METHOD_PUT                       = "PUT"
+      private METHOD_QUERY                     = "QUERY"
+      private METHOD_TRACE                     = "TRACE"
 
       private def call_http_method
         case request.method.upcase
@@ -332,7 +333,13 @@ module Marten
 
       private def handle_http_method_not_allowed
         if Marten.settings.unsupported_http_method_strategy.deny?
-          HTTP::Response::MethodNotAllowed.new(self.class.http_method_names)
+          if request.accepts_explicitly?("application/json") && !request.accepts_explicitly?("text/html")
+            response = json({error: METHOD_NOT_ALLOWED_ERROR_MESSAGE}, status: 405)
+            response["Allow"] = self.class.http_method_names.join(", ", &.upcase)
+            response
+          else
+            HTTP::Response::MethodNotAllowed.new(self.class.http_method_names)
+          end
         else
           raise Marten::HTTP::Errors::NotFound.new("Method not allowed")
         end

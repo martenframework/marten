@@ -446,6 +446,37 @@ describe Marten::Handlers::Base do
       response.status.should eq 405
     end
 
+    it "returns a JSON Not Allowed response if the method is not handled and the request explicitly accepts JSON" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "PATCH",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept" => "application/json"}
+        )
+      )
+      handler = Marten::Handlers::BaseSpec::Test1Handler.new(request)
+      response = handler.dispatch
+      response.status.should eq 405
+      response.content_type.should eq "application/json"
+      response.headers["Allow"].should eq "GET, POST, OPTIONS"
+      JSON.parse(response.content)["error"].should eq "405 Method Not Allowed"
+    end
+
+    it "does not return a JSON Not Allowed response if the request only accepts any media type" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "PATCH",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept" => "*/*"}
+        )
+      )
+      handler = Marten::Handlers::BaseSpec::Test1Handler.new(request)
+      response = handler.dispatch
+      response.status.should eq 405
+      response.content_type.should eq "text/html"
+      response.content.should eq ""
+    end
+
     it "returns an HTTP Not Found response if the method is not handled and the corresponding setting is set to hide" do
       with_overridden_setting(
         "unsupported_http_method_strategy",

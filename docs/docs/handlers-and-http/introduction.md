@@ -53,7 +53,7 @@ end
 Note that that this technique can be used for all the HTTP methods, which includes `#get`, `#post`, `#put`, `#patch`, `#delete`, `#options`, `#trace`, and `#query`.
 
 :::info
-If a handler's logic is defined like in the above example, trying to access such handler via another HTTP verb (eg. `DELETE`) will automatically result in a "Not allowed" response (405).
+If a handler's logic is defined like in the above example, trying to access such handler via another HTTP verb (eg. `DELETE`) will automatically result in a "Not allowed" response (405). If the incoming request explicitly accepts `application/json` and does not explicitly accept `text/html`, that 405 response is JSON such as `{"error": "405 Method Not Allowed"}` and still includes the `Allow` header.
 :::
 
 ### The `request` and `response` objects

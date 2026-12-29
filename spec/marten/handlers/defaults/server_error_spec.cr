@@ -36,6 +36,24 @@ describe Marten::Handlers::Defaults::ServerError do
       JSON.parse(response.content)["error"].should eq "Internal Server Error"
     end
 
+    it "uses the associated error message if it is present" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::ServerError.new(request)
+      handler.bind_error(Exception.new("Something bad happened!"))
+
+      response = handler.dispatch
+      response.status.should eq 500
+      response.content.should eq "Something bad happened!"
+      response.content_type.should eq "text/plain"
+    end
+
     it "returns an HTML response if the request accepts both HTML and JSON" do
       request = Marten::HTTP::Request.new(
         ::HTTP::Request.new(

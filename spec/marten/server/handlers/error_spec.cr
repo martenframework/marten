@@ -43,7 +43,7 @@ describe Marten::Server::Handlers::Error do
 
       handler.call(ctx)
 
-      output_io.rewind.gets.not_nil!.includes?("The requested resource was not found")
+      output_io.rewind.gets.not_nil!.includes?("This is bad")
     end
 
     it "calls the page not found handler in case of a Marten::Routing::Errors::NoResolveMatch error" do
@@ -87,7 +87,7 @@ describe Marten::Server::Handlers::Error do
 
       handler.call(ctx)
 
-      output_io.rewind.gets.not_nil!.includes?("Bad Request")
+      output_io.rewind.gets.not_nil!.includes?("This is bad")
     end
 
     it "calls the debug server error handler in case of a Marten::HTTP::Errors::SuspiciousOperation error in debug" do
@@ -144,7 +144,7 @@ describe Marten::Server::Handlers::Error do
       end
 
       ctx.response.status_code.should eq 400
-      output_io.rewind.gets.not_nil!.includes?("Bad Request")
+      output_io.rewind.gets.not_nil!.includes?("The request body is too large")
     end
 
     it "calls the permission denied handler in case of a Marten::HTTP::Errors::PermissionDenied error" do
@@ -166,7 +166,7 @@ describe Marten::Server::Handlers::Error do
 
       handler.call(ctx)
 
-      output_io.rewind.gets.not_nil!.includes?("403 Forbidden")
+      output_io.rewind.gets.not_nil!.includes?("This is bad")
     end
 
     it "calls the server error handler in case of any other error" do

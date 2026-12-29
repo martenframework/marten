@@ -7596,6 +7596,10 @@ If the incoming request explicitly accepts `application/json` and does not expli
 
 Wildcard `Accept` values such as `*/*` do not trigger a JSON error response. This keeps browser requests on the existing HTML or plain-text path.
 
+When the associated error has a message, the default handlers use that message for JSON and plain-text responses. If the error has no message, they fall back to their default message. HTML templates are still rendered when they exist.
+
+The server associates the intercepted exception with the error handler by calling `#bind_error` when that method is available. Default handlers implement `#bind_error`. Custom error handlers can implement the same method if they need access to the original exception.
+
 ### Page Not Found (404)
 
 A Page Not Found (404) response is automatically returned by the [`Marten::Handlers::Defaults::PageNotFound`](https://martenframework.com/docs/api/dev/Marten/Handlers/Defaults/PageNotFound.html) handler when:
@@ -7621,7 +7625,7 @@ A Bad Request (400) response is automatically returned by the [`Marten::Handlers
 
 ### Forbidden (403)
 
-A Forbidden (403) response is automatically returned by the [`Marten::Handlers::Defaults::PermissionDenied`](https://martenframework.com/docs/api/dev/Marten/Handlers/Defaults/PermissionDenied.html) handler when the [`Marten::HTTP::Errors::PermissionDenied`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/PermissionDenied.html) exception is raised.
+A Forbidden (403) response is automatically returned by the [`Marten::Handlers::Defaults::PermissionDenied`](https://martenframework.com/docs/api/dev/Marten/Handlers/Defaults/PermissionDenied.html) handler when the [`Marten::HTTP::Errors::PermissionDenied`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/PermissionDenied.html) exception is raised. CSRF failures raise this exception as well, so they use the same handler.
 
 ## Customizing error handlers
 
@@ -8384,7 +8388,7 @@ This handler is able to handle GET, PUT, and DELETE requests:
 
 In the above snippet, the `#article` method fetches the `Article` record by using the `pk` parameter value. If no record matches this primary key, a `Marten::DB::Errors::RecordNotFound` exception is rescued and a 404 Not Found response is returned. This is the same approach as the one used in the tutorial.
 
-If the client sends `Accept: application/json`, the default 404 handler returns a JSON payload such as `{"error": "The requested resource was not found."}`. Please refer to [Error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers) to learn more about this.
+If the client sends `Accept: application/json`, the default 404 handler returns a JSON payload such as `{"error": "The requested resource was not found."}`. When the raised error has a message, that message is used instead of the default one. Please refer to [Error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers) to learn more about this.
 
 ## Mapping the handlers to routes
 
@@ -8411,7 +8415,7 @@ end
 
 ## Cross-Site Request Forgery protection
 
-The CSRF protection is enabled for these handlers, which is the default. A browser that submits an unsafe request (`POST`, `PUT`, or `DELETE`) and that sends the session cookie must include the CSRF token in the `X-CSRF-Token` header. Please refer to [Using the CSRF protection with AJAX](https://martenframework.com/docs/next/security/csrf#using-the-csrf-protection-with-ajax) to learn more about how to retrieve this token and how to forward it.
+The CSRF protection is enabled for these handlers, which is the default. A browser that submits an unsafe request (`POST`, `PUT`, or `DELETE`) and that sends the session cookie must include the CSRF token in the `X-CSRF-Token` header. Please refer to [Using the CSRF protection with AJAX](https://martenframework.com/docs/next/security/csrf#using-the-csrf-protection-with-ajax) to learn more about how to retrieve this token and how to forward it. If a CSRF check fails, Marten raises [`Marten::HTTP::Errors::PermissionDenied`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/PermissionDenied.html) and the configured 403 handler produces the response. If the client sends `Accept: application/json`, that response is JSON such as `{"error": "CSRF token is missing"}`.
 
 A client that does not rely on the session cookie (for example another server) can disable the CSRF protection on a per-handler basis. This can be achieved through the use of the [`#protect_from_forgery`](https://martenframework.com/docs/api/dev/Marten/Handlers/RequestForgeryProtection/ClassMethods.html#protect_from_forgery(protect%3ABool)%3ANil-instance-method) class method:
 
@@ -15153,7 +15157,7 @@ The CSRF protection ignores safe HTTP requests. As such, you should ensure that 
 
 The CSRF protection provided by Marten is based on the verification of a token that must be provided for each unsafe HTTP request. This token is stored in the client: Marten sends a token cookie with every HTTP response when the token value is requested in handlers ([`#get_csrf_token`](https://martenframework.com/docs/api/dev/Marten/Handlers/RequestForgeryProtection.html#get_csrf_token-instance-method) method) or templates (eg. through the use of the [`csrf_input`](https://martenframework.com/docs/next/templates/reference/tags#csrf_input) or [`csrf_token`](https://martenframework.com/docs/next/templates/reference/tags#csrf_token) template tags). It should be noted that the actual value of the token cookie changes every time an HTTP response is returned to the client: this is because the actual secret token is scrambled using a mask that changes for every request where the CSRF token is requested and used.
 
-The token value must be specified when submitting unsafe HTTP requests: this can be done either in the data itself (by specifying a `csrftoken` input) or by using a specific header (X-CSRF-Token). When receiving this value, Marten compares it to the token cookie value: if the tokens are not valid, or if there is a mismatch, then this means that the request is malicious and that it must be rejected (which will result in a 403 error).
+The token value must be specified when submitting unsafe HTTP requests: this can be done either in the data itself (by specifying a `csrftoken` input) or by using a specific header (X-CSRF-Token). When receiving this value, Marten compares it to the token cookie value: if the tokens are not valid, or if there is a mismatch, then this means that the request is malicious and that it must be rejected. This rejection raises [`Marten::HTTP::Errors::PermissionDenied`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/PermissionDenied.html), so the configured [`handler403`](https://martenframework.com/docs/next/development/reference/settings#handler403) produces the 403 response.
 
 Finally, it should be noted that a few additional checks can be performed in addition to the token verification:
 
@@ -18290,6 +18294,7 @@ It is also possible to return SSE responses from an iterator of events, which re
 
 * Handlers now support the [`QUERY`](https://martenframework.com/docs/next/handlers-and-http/introduction#writing-handlers) HTTP method through [`#query`](https://martenframework.com/docs/api/dev/Marten/Handlers/Base.html#query-instance-method). `QUERY` is safe and idempotent, and its request body is available through the request's `#data` and `#body` methods. CSRF protection treats `QUERY` as a safe method. The test client also provides [`#query`](https://martenframework.com/docs/api/dev/Marten/Spec/Client.html#query(path%3AString%2Cdata%3AHash|NamedTuple|Nil|String%3Dnil%2Cquery_params%3AHash|NamedTuple|Nil%3Dnil%2Ccontent_type%3AString|Nil%3Dnil%2Cheaders%3AHash|NamedTuple|Nil%3Dnil%2Csecure%3Dfalse)%3AMarten%3A%3AHTTP%3A%3AResponse-instance-method) to issue these requests.
 * Default [error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers) now return a JSON response when the incoming request explicitly accepts `application/json` and does not explicitly accept `text/html`. The payload is an object with a single `error` key. Wildcard `Accept` values such as `*/*` keep the existing HTML or plain-text error responses.
+* Default error handlers now use the associated error message when it is present, and fall back to their default message otherwise. [CSRF](https://martenframework.com/docs/next/security/csrf) failures raise [`Marten::HTTP::Errors::PermissionDenied`](https://martenframework.com/docs/api/dev/Marten/HTTP/Errors/PermissionDenied.html), so they use the configured 403 handler.
 
 #### Schemas
 

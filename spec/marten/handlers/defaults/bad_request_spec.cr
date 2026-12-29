@@ -36,6 +36,24 @@ describe Marten::Handlers::Defaults::BadRequest do
       JSON.parse(response.content)["error"].should eq "Bad Request"
     end
 
+    it "uses the associated error message if it is present" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::BadRequest.new(request)
+      handler.bind_error(Marten::HTTP::Errors::SuspiciousOperation.new("The request body is too large"))
+
+      response = handler.dispatch
+      response.status.should eq 400
+      response.content.should eq "The request body is too large"
+      response.content_type.should eq "text/plain"
+    end
+
     context "with templates" do
       around_each do |t|
         original_template_loaders = Marten.templates.loaders

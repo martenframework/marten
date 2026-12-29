@@ -25,6 +25,10 @@ If the incoming request explicitly accepts `application/json` and does not expli
 
 Wildcard `Accept` values such as `*/*` do not trigger a JSON error response. This keeps browser requests on the existing HTML or plain-text path.
 
+When the associated error has a message, the default handlers use that message for JSON and plain-text responses. If the error has no message, they fall back to their default message. HTML templates are still rendered when they exist.
+
+The server associates the intercepted exception with the error handler by calling `#bind_error` when that method is available. Default handlers implement `#bind_error`. Custom error handlers can implement the same method if they need access to the original exception.
+
 ### Page Not Found (404)
 
 A Page Not Found (404) response is automatically returned by the [`Marten::Handlers::Defaults::PageNotFound`](pathname:///api/dev/Marten/Handlers/Defaults/PageNotFound.html) handler when:
@@ -50,7 +54,7 @@ A Bad Request (400) response is automatically returned by the [`Marten::Handlers
 
 ### Forbidden (403)
 
-A Forbidden (403) response is automatically returned by the [`Marten::Handlers::Defaults::PermissionDenied`](pathname:///api/dev/Marten/Handlers/Defaults/PermissionDenied.html) handler when the [`Marten::HTTP::Errors::PermissionDenied`](pathname:///api/dev/Marten/HTTP/Errors/PermissionDenied.html) exception is raised.
+A Forbidden (403) response is automatically returned by the [`Marten::Handlers::Defaults::PermissionDenied`](pathname:///api/dev/Marten/Handlers/Defaults/PermissionDenied.html) handler when the [`Marten::HTTP::Errors::PermissionDenied`](pathname:///api/dev/Marten/HTTP/Errors/PermissionDenied.html) exception is raised. CSRF failures raise this exception as well, so they use the same handler.
 
 ## Customizing error handlers
 

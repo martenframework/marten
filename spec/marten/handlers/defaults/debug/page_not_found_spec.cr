@@ -1,6 +1,25 @@
 require "./spec_helper"
 
 describe Marten::Handlers::Defaults::Debug::PageNotFound do
+  describe "#bind_error" do
+    it "associates an exception to the page not found handler" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/foo/bar",
+          headers: HTTP::Headers{"Host" => "example.com"}
+        )
+      )
+
+      error = Exception.new("Not found!")
+
+      handler = Marten::Handlers::Defaults::Debug::PageNotFound.new(request)
+      handler.bind_error(error)
+
+      handler.error.should eq error
+    end
+  end
+
   describe "#dispatch" do
     it "returns a specific welcome page if the request path is the root" do
       request = Marten::HTTP::Request.new(

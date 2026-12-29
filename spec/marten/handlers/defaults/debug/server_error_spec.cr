@@ -71,7 +71,7 @@ describe Marten::Handlers::Defaults::Debug::ServerError do
       response = handler.dispatch
       response.status.should eq 400
       response.content_type.should eq "application/json"
-      JSON.parse(response.content)["error"].should eq "Bad Request"
+      JSON.parse(response.content)["error"].should eq "This is bad"
     end
 
     it "returns a raw server error response if the incoming request does not accept HTML content" do

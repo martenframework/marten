@@ -13,21 +13,31 @@ module Marten
           process_not_found_error(context, ex)
         rescue ex : Marten::HTTP::Errors::SuspiciousOperation
           process_suspicious_operation_error(context, ex)
-        rescue Marten::HTTP::Errors::PermissionDenied
-          handler = Marten.settings.handler403.new(context.marten.request)
-          convert_handler_response(context, handler.dispatch.as(HTTP::Response))
+        rescue ex : Marten::HTTP::Errors::PermissionDenied
+          process_permission_denied_error(context, ex)
         rescue ex : Exception
           process_server_error(context, ex)
+        end
+
+        private def bind_error(handler, error)
+          handler.bind_error(error) if handler.responds_to?(:bind_error)
         end
 
         private def process_not_found_error(context, error)
           if Marten.settings.debug
             handler = Marten::Handlers::Defaults::Debug::PageNotFound.new(context.marten.request)
-            handler.error = error
+            handler.bind_error(error)
           else
             handler = Marten.settings.handler404.new(context.marten.request)
+            bind_error(handler, error)
           end
 
+          convert_handler_response(context, handler.dispatch.as(HTTP::Response))
+        end
+
+        private def process_permission_denied_error(context, error)
+          handler = Marten.settings.handler403.new(context.marten.request)
+          bind_error(handler, error)
           convert_handler_response(context, handler.dispatch.as(HTTP::Response))
         end
 
@@ -51,6 +61,7 @@ module Marten
             handler.bind_error(error)
           else
             handler = Marten.settings.handler400.new(context.marten.request)
+            bind_error(handler, error)
           end
 
           convert_handler_response(context, handler.dispatch.as(HTTP::Response))

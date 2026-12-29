@@ -20,7 +20,7 @@ module Marten
 
           def dispatch
             if json_error_requested?
-              json_error_response(status == 400 ? "Bad Request" : "Internal Server Error", status: status)
+              json_error_response(json_error_message, status: status)
             elsif request.accepts?("text/html")
               render_server_error_page
             else
@@ -63,6 +63,13 @@ module Marten
           private BACKTRACE_FRAME_RE = /\sfrom (?<file>[^\s\:]+):(?<line_number>\d+)/
 
           private getter status
+
+          private def json_error_message
+            return "Internal Server Error" if status == 500
+
+            message = error.message
+            message.nil? || message.empty? ? "Bad Request" : message
+          end
 
           private def render_server_error_page
             HTTP::Response.new(content: ECR.render("#{__DIR__}/templates/server_error.html.ecr"), status: status)

@@ -322,10 +322,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "Origin 'https://evil.com' is not trusted"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "Origin 'https://evil.com' is not trusted") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 if the origin cannot be parsed properly" do
@@ -348,10 +348,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "Origin 'this is bad' is not trusted"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "Origin 'this is bad' is not trusted") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 if the origin does not correspond to an allowed host" do
@@ -373,10 +373,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "Origin 'http://unknown.com' is not trusted"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "Origin 'http://unknown.com' is not trusted") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 if the host header does not correspond and the origin header is set" do
@@ -398,10 +398,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "Origin 'http://unknown.com' is not trusted"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "Origin 'http://unknown.com' is not trusted") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 for secure requests if nor the referer nor the origin headers are set" do
@@ -424,10 +424,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "Referer is missing"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "Referer is missing") do
+        handler.process_dispatch
+      end
     end
 
     it "does not return a 403 for secure requests if the referer is one of the trusted origins" do
@@ -589,10 +589,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "Referer 'http://example.com' is not trusted"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "Referer 'http://example.com' is not trusted") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 for secure requests if the referer is correct but the host is invalid" do
@@ -616,10 +616,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "Referer 'https://example.com' is not trusted"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "Referer 'https://example.com' is not trusted") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 for secure requests if the referer is not a valid URI" do
@@ -643,10 +643,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "Referer 'this is bad' is not trusted"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "Referer 'this is bad' is not trusted") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 if the no CSRF token was previously set" do
@@ -665,10 +665,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "CSRF token is missing"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "CSRF token is missing") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 unsafe requests if the persisted CSRF token does not have the expected size" do
@@ -688,10 +688,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "CSRF token does not have the expected size"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "CSRF token does not have the expected size") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 unsafe requests if the persisted CSRF token contains unexpected characters" do
@@ -711,10 +711,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "CSRF token contains invalid characters"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "CSRF token contains invalid characters") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 if the no CSRF token is specified as part of the request" do
@@ -733,10 +733,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "CSRF token is missing"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "CSRF token is missing") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 if the the CSRF token specified as part of the request is invalid" do
@@ -756,10 +756,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "Invalid CSRF token format"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "Invalid CSRF token format") do
+        handler.process_dispatch
+      end
     end
 
     it "returns a 403 if the the CSRF token specified as part of the request does not match the persisted one" do
@@ -779,10 +779,10 @@ describe Marten::Handlers::RequestForgeryProtection do
       request = Marten::HTTP::Request.new(raw_request)
 
       handler = Marten::Handlers::RequestForgeryProtectionSpec::TestHandler.new(request)
-      response = handler.process_dispatch
 
-      response.content.should eq "Invalid CSRF token"
-      response.status.should eq 403
+      expect_raises(Marten::HTTP::Errors::PermissionDenied, "Invalid CSRF token") do
+        handler.process_dispatch
+      end
     end
   end
 

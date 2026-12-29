@@ -36,6 +36,42 @@ describe Marten::Handlers::Defaults::PermissionDenied do
       JSON.parse(response.content)["error"].should eq "403 Forbidden"
     end
 
+    it "uses the associated error message if it is present" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::PermissionDenied.new(request)
+      handler.bind_error(Marten::HTTP::Errors::PermissionDenied.new("CSRF token is missing"))
+
+      response = handler.dispatch
+      response.status.should eq 403
+      response.content.should eq "CSRF token is missing"
+      response.content_type.should eq "text/plain"
+    end
+
+    it "uses the associated error message in the JSON response if it is present" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept" => "application/json"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::PermissionDenied.new(request)
+      handler.bind_error(Marten::HTTP::Errors::PermissionDenied.new("CSRF token is missing"))
+
+      response = handler.dispatch
+      response.status.should eq 403
+      response.content_type.should eq "application/json"
+      JSON.parse(response.content)["error"].should eq "CSRF token is missing"
+    end
+
     context "with templates" do
       around_each do |t|
         original_template_loaders = Marten.templates.loaders

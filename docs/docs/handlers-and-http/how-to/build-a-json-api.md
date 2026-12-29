@@ -127,7 +127,7 @@ This handler is able to handle GET, PUT, and DELETE requests:
 
 In the above snippet, the `#article` method fetches the `Article` record by using the `pk` parameter value. If no record matches this primary key, a `Marten::DB::Errors::RecordNotFound` exception is rescued and a 404 Not Found response is returned. This is the same approach as the one used in the tutorial.
 
-If the client sends `Accept: application/json`, the default 404 handler returns a JSON payload such as `{"error": "The requested resource was not found."}`. Please refer to [Error handlers](../error-handlers.md) to learn more about this.
+If the client sends `Accept: application/json`, the default 404 handler returns a JSON payload such as `{"error": "The requested resource was not found."}`. When the raised error has a message, that message is used instead of the default one. Please refer to [Error handlers](../error-handlers.md) to learn more about this.
 
 ## Mapping the handlers to routes
 
@@ -154,7 +154,7 @@ end
 
 ## Cross-Site Request Forgery protection
 
-The CSRF protection is enabled for these handlers, which is the default. A browser that submits an unsafe request (`POST`, `PUT`, or `DELETE`) and that sends the session cookie must include the CSRF token in the `X-CSRF-Token` header. Please refer to [Using the CSRF protection with AJAX](../../security/csrf.md#using-the-csrf-protection-with-ajax) to learn more about how to retrieve this token and how to forward it.
+The CSRF protection is enabled for these handlers, which is the default. A browser that submits an unsafe request (`POST`, `PUT`, or `DELETE`) and that sends the session cookie must include the CSRF token in the `X-CSRF-Token` header. Please refer to [Using the CSRF protection with AJAX](../../security/csrf.md#using-the-csrf-protection-with-ajax) to learn more about how to retrieve this token and how to forward it. If a CSRF check fails, Marten raises [`Marten::HTTP::Errors::PermissionDenied`](pathname:///api/dev/Marten/HTTP/Errors/PermissionDenied.html) and the configured 403 handler produces the response. If the client sends `Accept: application/json`, that response is JSON such as `{"error": "CSRF token is missing"}`.
 
 A client that does not rely on the session cookie (for example another server) can disable the CSRF protection on a per-handler basis. This can be achieved through the use of the [`#protect_from_forgery`](pathname:///api/dev/Marten/Handlers/RequestForgeryProtection/ClassMethods.html#protect_from_forgery(protect%3ABool)%3ANil-instance-method) class method:
 

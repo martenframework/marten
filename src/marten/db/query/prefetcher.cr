@@ -385,12 +385,12 @@ module Marten
             query_set.using(using).filter(pk__in: related_record_ids).query.execute
           )
 
-          through_record_join_pks = through_records.map do |through_record|
+          through_record_join_pks = through_records.to_set do |through_record|
             [
               through_record.get_field_value(m2m_through_from_field.id),
               through_record.get_field_value(m2m_through_to_field.id),
             ].join("_")
-          end.to_set
+          end
 
           # Decorate the records with the prefetched records.
           records_to_decorate.each do |record_to_decorate|

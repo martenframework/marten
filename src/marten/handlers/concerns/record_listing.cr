@@ -30,7 +30,7 @@ module Marten
 
         # Allows to configure the list of fields to use to order the records.
         def ordering(*fields : String | Symbol)
-          @@ordering = fields.map(&.to_s).to_a
+          @@ordering = fields.to_a(&.to_s)
         end
 
         # Allows to configure the list of fields to use to order the records.

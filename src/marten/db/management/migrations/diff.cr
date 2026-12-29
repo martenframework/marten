@@ -44,7 +44,7 @@ module Marten
             end.flatten.to_set
             renamed_tables.keys.each do |tid|
               table = @to_state.get_table(tid)
-              from_columns += table.columns.map { |c| {table.id, c.name} }.to_set
+              from_columns += table.columns.to_set { |c| {table.id, c.name} }
             end
 
             # Generate a set of columns that are present in the destination state.
@@ -779,7 +779,7 @@ module Marten
 
             # Build a set of app labels whose migrations must be kept in the final changes: those includes the
             # migrations of the specified `apps` but also some associated app migrations possibly.
-            required_apps = apps.map(&.label).to_set
+            required_apps = apps.to_set(&.label)
             old_required_apps = Set(String)
             while old_required_apps != required_apps
               old_required_apps = required_apps.dup

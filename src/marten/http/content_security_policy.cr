@@ -123,7 +123,7 @@ module Marten
       end
 
       private def apply_value_mappings(values : Array | Tuple) : Array(String)
-        values.map do |value|
+        values.to_a do |value|
           case value
           when Symbol
             apply_value_mapping(value)
@@ -132,7 +132,7 @@ module Marten
           else
             value.to_s
           end
-        end.to_a
+        end
       end
 
       private def build_directives(nonce : String?, nonce_directives : Array(String)?) : Array(String)

@@ -52,7 +52,7 @@ module Marten
                 Query::Node.new(
                   {
                     m2m_through_from_field.id        => @instance.pk.as(Field::Any),
-                    "#{m2m_through_to_field.id}__in" => objs.map(&.pk!.as(Field::Any)).to_a,
+                    "#{m2m_through_to_field.id}__in" => objs.to_a(&.pk!.as(Field::Any)),
                   }
                 )
               )
@@ -108,7 +108,7 @@ module Marten
                 Query::Node.new(
                   {
                     m2m_through_from_field.id        => @instance.pk.as(Field::Any),
-                    "#{m2m_through_to_field.id}__in" => objs.map(&.pk!.as(Field::Any)).to_a,
+                    "#{m2m_through_to_field.id}__in" => objs.to_a(&.pk!.as(Field::Any)),
                   }
                 )
               )

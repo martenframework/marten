@@ -473,7 +473,7 @@ module Marten
           raise Errors::UnmetQuerySetCondition.new("Distinct on sliced queries is not supported") if query.sliced?
 
           qs = clone
-          qs.query.setup_distinct_clause(fields.map(&.to_s).to_a)
+          qs.query.setup_distinct_clause(fields.to_a(&.to_s))
 
           qs
         end
@@ -1336,7 +1336,7 @@ module Marten
         # ```
         def prefetch(*relations : String | Symbol)
           qs = clone
-          qs.prefetched_relations += relations.map(&.to_s).to_a
+          qs.prefetched_relations += relations.to_a(&.to_s)
           qs
         end
 

@@ -39,7 +39,7 @@ module Marten
 
           # Allows to configure aliases for the command.
           def self.command_aliases(*aliases : String | Symbol)
-            @@command_aliases += aliases.map(&.to_s).to_a
+            @@command_aliases += aliases.to_a(&.to_s)
           end
 
           # Returns the name of the considered command.

@@ -25,6 +25,13 @@ module Marten
         accepted_media_types.any? { |mt| mt.media_type == "*/*" || mt.media_type == media_type }
       end
 
+      # Returns `true` if the passed media type is explicitly listed in the `Accept` header.
+      #
+      # Unlike `#accepts?`, wildcard media types such as `*/*` are not considered a match.
+      def accepts_explicitly?(media_type : String)
+        accepted_media_types.any? { |mt| mt.media_type == media_type }
+      end
+
       # Returns an array of the media types accepted by the request.
       def accepted_media_types : Array(MIME::MediaType)
         @accepted_media_types ||= begin

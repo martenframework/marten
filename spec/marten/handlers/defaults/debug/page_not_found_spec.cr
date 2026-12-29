@@ -35,6 +35,23 @@ describe Marten::Handlers::Defaults::Debug::PageNotFound do
       response.content_type.should eq "text/html"
       response.content.includes?("Page not found").should be_true
     end
+
+    it "returns a JSON response if the request path is not the root and the request explicitly accepts JSON" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/foo/bar",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept" => "application/json"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::Debug::PageNotFound.new(request)
+
+      response = handler.dispatch
+      response.status.should eq 404
+      response.content_type.should eq "application/json"
+      JSON.parse(response.content)["error"].should eq "The requested resource was not found."
+    end
   end
 
   describe "#error" do

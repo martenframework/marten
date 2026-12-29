@@ -38,12 +38,48 @@ describe Marten::Handlers::Defaults::Debug::ServerError do
       response.content.includes?("Something bad happened!").should be_true
     end
 
-    it "returns a raw server error response if the incoming request does not accept HTML content" do
+    it "returns a JSON server error response if the incoming request explicitly accepts JSON" do
       request = Marten::HTTP::Request.new(
         ::HTTP::Request.new(
           method: "GET",
           resource: "/foo/bar",
           headers: HTTP::Headers{"Host" => "example.com", "Accept" => "application/json"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::Debug::ServerError.new(request)
+      handler.bind_error(Exception.new("Something bad happened!"))
+      response = handler.dispatch
+      response.status.should eq 500
+      response.content_type.should eq "application/json"
+      JSON.parse(response.content)["error"].should eq "Internal Server Error"
+      response.content.includes?("Something bad happened!").should be_false
+    end
+
+    it "returns a JSON bad request response if the status is 400 and the incoming request explicitly accepts JSON" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/foo/bar",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept" => "application/json"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::Debug::ServerError.new(request)
+      handler.status = 400
+      handler.bind_error(Marten::HTTP::Errors::SuspiciousOperation.new("This is bad"))
+      response = handler.dispatch
+      response.status.should eq 400
+      response.content_type.should eq "application/json"
+      JSON.parse(response.content)["error"].should eq "Bad Request"
+    end
+
+    it "returns a raw server error response if the incoming request does not accept HTML content" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/foo/bar",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept" => "text/plain"}
         )
       )
 

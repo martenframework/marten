@@ -19,6 +19,40 @@ describe Marten::Handlers::Defaults::PageNotFound do
       response.content_type.should eq "text/plain"
     end
 
+    it "returns a JSON response if the request explicitly accepts JSON" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept" => "application/json"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::PageNotFound.new(request)
+
+      response = handler.dispatch
+      response.status.should eq 404
+      response.content_type.should eq "application/json"
+      JSON.parse(response.content)["error"].should eq "The requested resource was not found."
+    end
+
+    it "does not return a JSON response if the request only accepts any media type" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept" => "*/*"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::PageNotFound.new(request)
+
+      response = handler.dispatch
+      response.status.should eq 404
+      response.content.should eq "The requested resource was not found."
+      response.content_type.should eq "text/plain"
+    end
+
     context "with templates" do
       around_each do |t|
         original_template_loaders = Marten.templates.loaders
@@ -46,6 +80,23 @@ describe Marten::Handlers::Defaults::PageNotFound do
         response.status.should eq 404
         response.content.strip.should eq "PAGE NOT FOUND"
         response.content_type.should eq "text/html"
+      end
+
+      it "returns a JSON response if the request explicitly accepts JSON even when the 404.html template exists" do
+        request = Marten::HTTP::Request.new(
+          ::HTTP::Request.new(
+            method: "GET",
+            resource: "/",
+            headers: HTTP::Headers{"Host" => "example.com", "Accept" => "application/json"}
+          )
+        )
+
+        handler = Marten::Handlers::Defaults::PageNotFound.new(request)
+
+        response = handler.dispatch
+        response.status.should eq 404
+        response.content_type.should eq "application/json"
+        JSON.parse(response.content)["error"].should eq "The requested resource was not found."
       end
 
       it "returns the rendered content of a custom template if it exists" do

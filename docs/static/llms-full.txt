@@ -7588,6 +7588,14 @@ Marten provides default error handlers for the following situations:
 
 Note that you don't need to manually interact with these default error handlers: they are automatically used by the Marten server when the above error conditions are met.
 
+If the incoming request explicitly accepts `application/json` and does not explicitly accept `text/html`, these handlers return a JSON response instead of HTML or plain text. The payload is an object with a single `error` key, for example:
+
+```json
+{"error": "The requested resource was not found."}
+```
+
+Wildcard `Accept` values such as `*/*` do not trigger a JSON error response. This keeps browser requests on the existing HTML or plain-text path.
+
 ### Page Not Found (404)
 
 A Page Not Found (404) response is automatically returned by the [`Marten::Handlers::Defaults::PageNotFound`](https://martenframework.com/docs/api/dev/Marten/Handlers/Defaults/PageNotFound.html) handler when:
@@ -8375,6 +8383,8 @@ This handler is able to handle GET, PUT, and DELETE requests:
 * when the incoming request is a DELETE, it deletes the record and returns an empty response with a `204` status code by leveraging the [`#head`](https://martenframework.com/docs/next/handlers-and-http/introduction#head) helper
 
 In the above snippet, the `#article` method fetches the `Article` record by using the `pk` parameter value. If no record matches this primary key, a `Marten::DB::Errors::RecordNotFound` exception is rescued and a 404 Not Found response is returned. This is the same approach as the one used in the tutorial.
+
+If the client sends `Accept: application/json`, the default 404 handler returns a JSON payload such as `{"error": "The requested resource was not found."}`. Please refer to [Error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers) to learn more about this.
 
 ## Mapping the handlers to routes
 
@@ -18279,6 +18289,7 @@ It is also possible to return SSE responses from an iterator of events, which re
 #### Handlers and HTTP
 
 * Handlers now support the [`QUERY`](https://martenframework.com/docs/next/handlers-and-http/introduction#writing-handlers) HTTP method through [`#query`](https://martenframework.com/docs/api/dev/Marten/Handlers/Base.html#query-instance-method). `QUERY` is safe and idempotent, and its request body is available through the request's `#data` and `#body` methods. CSRF protection treats `QUERY` as a safe method. The test client also provides [`#query`](https://martenframework.com/docs/api/dev/Marten/Spec/Client.html#query(path%3AString%2Cdata%3AHash|NamedTuple|Nil|String%3Dnil%2Cquery_params%3AHash|NamedTuple|Nil%3Dnil%2Ccontent_type%3AString|Nil%3Dnil%2Cheaders%3AHash|NamedTuple|Nil%3Dnil%2Csecure%3Dfalse)%3AMarten%3A%3AHTTP%3A%3AResponse-instance-method) to issue these requests.
+* Default [error handlers](https://martenframework.com/docs/next/handlers-and-http/error-handlers) now return a JSON response when the incoming request explicitly accepts `application/json` and does not explicitly accept `text/html`. The payload is an object with a single `error` key. Wildcard `Accept` values such as `*/*` keep the existing HTML or plain-text error responses.
 
 #### Schemas
 

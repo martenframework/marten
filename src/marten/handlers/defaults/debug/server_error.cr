@@ -1,9 +1,13 @@
+require "../concerns/can_respond_with_json_errors"
+
 module Marten
   module Handlers
     module Defaults
       module Debug
         # Handles server errors in debug mode.
         class ServerError < Handler
+          include Defaults::CanRespondWithJsonErrors
+
           @error : Exception?
           @frames : Array(Frame)?
           @status : Int32 = 500
@@ -15,7 +19,9 @@ module Marten
           end
 
           def dispatch
-            if request.accepts?("text/html")
+            if json_error_requested?
+              json_error_response(status == 400 ? "Bad Request" : "Internal Server Error", status: status)
+            elsif request.accepts?("text/html")
               render_server_error_page
             else
               HTTP::Response.new(content: "Internal Server Error", content_type: "text/plain", status: status)

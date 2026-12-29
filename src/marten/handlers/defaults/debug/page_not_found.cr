@@ -1,3 +1,5 @@
+require "../concerns/can_respond_with_json_errors"
+
 module Marten
   module Handlers
     module Defaults
@@ -7,6 +9,8 @@ module Marten
         # A "welcome" page is returned by this Handler if the requested path corresponds to the root of the application.
         # Otherwise, a standard "Page not found" response is returned.
         class PageNotFound < Handler
+          include Defaults::CanRespondWithJsonErrors
+
           @auth_available = false
           @error : Exception? = nil
 
@@ -16,6 +20,8 @@ module Marten
           def dispatch
             if request.path == "/"
               render_welcome_page
+            elsif json_error_requested?
+              json_error_response("The requested resource was not found.", status: 404)
             else
               render_not_found_page
             end

@@ -1,16 +1,23 @@
+require "./concerns/can_respond_with_json_errors"
+
 module Marten
   module Handlers
     module Defaults
       class PermissionDenied < Template
+        include CanRespondWithJsonErrors
+
         template_name DEFAULT_TEMPLATE_NAME
 
         def dispatch
+          return json_error_response(DEFAULT_ERROR_MESSAGE, status: 403) if json_error_requested?
+
           render_to_response(status: 403)
         rescue ex : Marten::Template::Errors::TemplateNotFound
           raise ex if self.class.template_name != DEFAULT_TEMPLATE_NAME
-          HTTP::Response::Forbidden.new(content: "403 Forbidden", content_type: "text/plain")
+          HTTP::Response::Forbidden.new(content: DEFAULT_ERROR_MESSAGE, content_type: "text/plain")
         end
 
+        private DEFAULT_ERROR_MESSAGE = "403 Forbidden"
         private DEFAULT_TEMPLATE_NAME = "403.html"
       end
     end

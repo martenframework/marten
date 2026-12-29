@@ -17,6 +17,14 @@ Marten provides default error handlers for the following situations:
 
 Note that you don't need to manually interact with these default error handlers: they are automatically used by the Marten server when the above error conditions are met.
 
+If the incoming request explicitly accepts `application/json` and does not explicitly accept `text/html`, these handlers return a JSON response instead of HTML or plain text. The payload is an object with a single `error` key, for example:
+
+```json
+{"error": "The requested resource was not found."}
+```
+
+Wildcard `Accept` values such as `*/*` do not trigger a JSON error response. This keeps browser requests on the existing HTML or plain-text path.
+
 ### Page Not Found (404)
 
 A Page Not Found (404) response is automatically returned by the [`Marten::Handlers::Defaults::PageNotFound`](pathname:///api/dev/Marten/Handlers/Defaults/PageNotFound.html) handler when:

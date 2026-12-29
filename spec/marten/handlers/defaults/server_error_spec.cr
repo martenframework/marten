@@ -19,6 +19,40 @@ describe Marten::Handlers::Defaults::ServerError do
       response.content_type.should eq "text/plain"
     end
 
+    it "returns a JSON response if the request explicitly accepts JSON" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept" => "application/json"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::ServerError.new(request)
+
+      response = handler.dispatch
+      response.status.should eq 500
+      response.content_type.should eq "application/json"
+      JSON.parse(response.content)["error"].should eq "Internal Server Error"
+    end
+
+    it "returns an HTML response if the request accepts both HTML and JSON" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/",
+          headers: HTTP::Headers{"Host" => "example.com", "Accept" => "application/json, text/html"}
+        )
+      )
+
+      handler = Marten::Handlers::Defaults::ServerError.new(request)
+
+      response = handler.dispatch
+      response.status.should eq 500
+      response.content.should eq "Internal Server Error"
+      response.content_type.should eq "text/plain"
+    end
+
     context "with templates" do
       around_each do |t|
         original_template_loaders = Marten.templates.loaders

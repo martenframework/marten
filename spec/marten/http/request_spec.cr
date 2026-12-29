@@ -88,6 +88,52 @@ describe Marten::HTTP::Request do
     end
   end
 
+  describe "#accepts_explicitly?" do
+    it "returns true if the passed media type is explicitly listed in the Accept header" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/test/xyz",
+          headers: HTTP::Headers{
+            "Accept" => "application/json, text/plain",
+          }
+        )
+      )
+
+      request.accepts_explicitly?("application/json").should be_true
+      request.accepts_explicitly?("text/plain").should be_true
+    end
+
+    it "returns false if the Accept header only contains a wildcard media type" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/test/xyz",
+          headers: HTTP::Headers{
+            "Accept" => "*/*",
+          }
+        )
+      )
+
+      request.accepts?("application/json").should be_true
+      request.accepts_explicitly?("application/json").should be_false
+    end
+
+    it "returns false if the passed media type is not listed in the Accept header" do
+      request = Marten::HTTP::Request.new(
+        ::HTTP::Request.new(
+          method: "GET",
+          resource: "/test/xyz",
+          headers: HTTP::Headers{
+            "Accept" => "text/html",
+          }
+        )
+      )
+
+      request.accepts_explicitly?("application/json").should be_false
+    end
+  end
+
   describe "#accepted_media_types" do
     it "returns the media types accepted by the request" do
       request = Marten::HTTP::Request.new(

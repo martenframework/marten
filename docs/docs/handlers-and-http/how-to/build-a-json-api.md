@@ -127,6 +127,8 @@ This handler is able to handle GET, PUT, and DELETE requests:
 
 In the above snippet, the `#article` method fetches the `Article` record by using the `pk` parameter value. If no record matches this primary key, a `Marten::DB::Errors::RecordNotFound` exception is rescued and a 404 Not Found response is returned. This is the same approach as the one used in the tutorial.
 
+If the client sends `Accept: application/json`, the default 404 handler returns a JSON payload such as `{"error": "The requested resource was not found."}`. Please refer to [Error handlers](../error-handlers.md) to learn more about this.
+
 ## Mapping the handlers to routes
 
 We can now map these handlers to proper routes. We can do this by editing the `config/routes.cr` file as follows:

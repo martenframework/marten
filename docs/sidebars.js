@@ -342,6 +342,7 @@ module.exports = {
             'the-marten-project/release-notes/0.7',
             'the-marten-project/release-notes/0.7.1',
             'the-marten-project/release-notes/0.7.2',
+            'the-marten-project/release-notes/0.7.3',
             'the-marten-project/release-notes/0.8'
           ],
         },

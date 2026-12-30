@@ -18207,6 +18207,7 @@ Here are listed the release notes for each version of the Marten web framework.
 
 ## Marten 0.7
 
+* [Marten 0.7.3 release notes](https://martenframework.com/docs/next/the-marten-project/release-notes/0.7.3) _(Under development)_
 * [Marten 0.7.2 release notes](https://martenframework.com/docs/next/the-marten-project/release-notes/0.7.2)
 * [Marten 0.7.1 release notes](https://martenframework.com/docs/next/the-marten-project/release-notes/0.7.1)
 * [Marten 0.7 release notes](https://martenframework.com/docs/next/the-marten-project/release-notes/0.7)
@@ -18263,6 +18264,16 @@ Here are listed the release notes for each version of the Marten web framework.
 * [Marten 0.1.2 release notes](https://martenframework.com/docs/next/the-marten-project/release-notes/0.1.2)
 * [Marten 0.1.1 release notes](https://martenframework.com/docs/next/the-marten-project/release-notes/0.1.1)
 * [Marten 0.1 release notes](https://martenframework.com/docs/next/the-marten-project/release-notes/0.1)
+
+# Marten 0.7.3 release notes
+
+Source: https://martenframework.com/docs/next/the-marten-project/release-notes/0.7.3
+
+_Under development._
+
+## Bug fixes
+
+* Fix oversized request bodies leaving unread bytes on keep-alive connections. Requests that exceed [`request_max_body_size`](https://martenframework.com/docs/next/development/reference/settings#request_max_body_size) now close the connection after the 400 Bad Request response.
 
 # Marten 0.8.0 release notes
 

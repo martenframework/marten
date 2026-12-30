@@ -289,7 +289,7 @@ The `strip` argument allows defining whether the string value should be stripped
 
 ### `string`
 
-A `string` field allows validating string values. In addition to the [common field options](#common-field-options), such fields support the following arguments:
+A `string` field allows validating string values. JSON numbers and booleans are converted to strings. JSON objects and arrays are invalid. In addition to the [common field options](#common-field-options), such fields support the following arguments:
 
 #### `max_size`
 

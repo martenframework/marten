@@ -190,6 +190,16 @@ describe Marten::Schema::Field::Array do
       schema.errors.first.type.should eq "invalid"
     end
 
+    it "adds an error when a JSON string array member is an object" do
+      schema = Marten::Schema::Field::ArraySpec::TestSchema.new(
+        Marten::HTTP::Params::Data{"test_field" => [JSON.parse(%([{"x": 1}]))]}
+      )
+
+      schema.valid?.should be_false
+      schema.errors.first.field.should eq "test_field"
+      schema.errors.first.type.should eq "invalid"
+    end
+
     it "validates form arrays of integer strings" do
       schema = Marten::Schema::Field::ArraySpec::IntSchema.new(
         Marten::HTTP::Params::Data{"ids" => ["1", "2"]}

@@ -23,7 +23,18 @@ module Marten
         end
 
         def deserialize(value) : ::String?
-          strip? ? value.to_s.strip : value.to_s
+          case value
+          when Nil
+            ""
+          when ::String
+            strip? ? value.strip : value
+          when ::Bool, ::Float, ::Int
+            value.to_s
+          when ::JSON::Any
+            deserialize(value.raw)
+          else
+            raise_unexpected_field_value(value)
+          end
         end
 
         def serialize(value) : ::Array(::String) | Nil | ::String

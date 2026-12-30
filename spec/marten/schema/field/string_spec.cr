@@ -23,6 +23,16 @@ describe Marten::Schema::Field::String do
       field.deserialize(JSON.parse("42")).should eq "42"
       field.deserialize(JSON.parse(%{"foo bar"})).should eq "foo bar"
     end
+
+    it "raises if the passed JSON value is an object" do
+      field = Marten::Schema::Field::String.new("test_field")
+      expect_raises(Marten::Schema::Errors::UnexpectedFieldValue) { field.deserialize(JSON.parse(%({"x": 1}))) }
+    end
+
+    it "raises if the passed JSON value is an array" do
+      field = Marten::Schema::Field::String.new("test_field")
+      expect_raises(Marten::Schema::Errors::UnexpectedFieldValue) { field.deserialize(JSON.parse(%(["a"]))) }
+    end
   end
 
   describe "#max_size" do
@@ -163,6 +173,32 @@ describe Marten::Schema::Field::String do
       schema.errors.size.should eq 1
       schema.errors.first.field.should eq "test_field"
       schema.errors.first.message.should eq I18n.t("marten.schema.field.string.errors.invalid_choice", value: "invalid")
+    end
+
+    it "does not validate a JSON object value" do
+      schema = Marten::Schema::Field::StringSpec::TestSchema.new(
+        Marten::HTTP::Params::Data{"test_field" => [JSON.parse(%({"x": 1}))]}
+      )
+
+      field = Marten::Schema::Field::String.new("test_field")
+      field.perform_validation(schema)
+
+      schema.errors.size.should eq 1
+      schema.errors.first.field.should eq "test_field"
+      schema.errors.first.type.should eq "invalid"
+    end
+
+    it "does not validate a JSON array value" do
+      schema = Marten::Schema::Field::StringSpec::TestSchema.new(
+        Marten::HTTP::Params::Data{"test_field" => [JSON.parse(%(["a"]))]}
+      )
+
+      field = Marten::Schema::Field::String.new("test_field")
+      field.perform_validation(schema)
+
+      schema.errors.size.should eq 1
+      schema.errors.first.field.should eq "test_field"
+      schema.errors.first.type.should eq "invalid"
     end
   end
 end

@@ -31,7 +31,22 @@ describe Marten::Schema::Field::Array do
 
     it "returns an empty array if the value is an empty array" do
       field = Marten::Schema::Field::Array.new("test_field", Marten::Schema::Field::String.new("test_field"))
-      field.deserialize(42).should be_nil
+      field.deserialize([] of String).should eq [] of String
+    end
+
+    it "returns nil if the value is a JSON null" do
+      field = Marten::Schema::Field::Array.new("test_field", Marten::Schema::Field::String.new("test_field"))
+      field.deserialize(JSON.parse("null")).should be_nil
+    end
+
+    it "raises if the value is not an array" do
+      field = Marten::Schema::Field::Array.new("test_field", Marten::Schema::Field::String.new("test_field"))
+      expect_raises(Marten::Schema::Errors::UnexpectedFieldValue) { field.deserialize(42) }
+    end
+
+    it "raises if an array member is null" do
+      field = Marten::Schema::Field::Array.new("test_field", Marten::Schema::Field::String.new("test_field"))
+      expect_raises(Marten::Schema::Errors::UnexpectedFieldValue) { field.deserialize([JSON.parse("null")]) }
     end
   end
 
@@ -64,7 +79,7 @@ describe Marten::Schema::Field::Array do
       schema = Marten::Schema::Field::ArraySpec::TestSchema.new(
         Marten::HTTP::Params::Data{
           "test_field"  => [JSON.parse(%(["hello", "world"]))],
-          "other_field" => [JSON.parse(%("foo"))],
+          "other_field" => [JSON.parse(%(["foo"]))],
         }
       )
       field = Marten::Schema::Field::Array.new("test_field", Marten::Schema::Field::String.new("test_field"))
@@ -81,6 +96,20 @@ describe Marten::Schema::Field::Array do
       field = Marten::Schema::Field::Array.new("ids", Marten::Schema::Field::Int.new("ids"))
 
       field.get_raw_data(data).should eq JSON.parse(%([1, 2, 3])).as_a
+    end
+
+    it "returns nil if the JSON value is null" do
+      data = Marten::HTTP::Params::Data{"ids" => [JSON.parse("null")]}
+      field = Marten::Schema::Field::Array.new("ids", Marten::Schema::Field::Int.new("ids"))
+
+      field.get_raw_data(data).should be_nil
+    end
+
+    it "returns the JSON value if it is not an array" do
+      data = Marten::HTTP::Params::Data{"ids" => [JSON.parse(%({"a": 1}))]}
+      field = Marten::Schema::Field::Array.new("ids", Marten::Schema::Field::Int.new("ids"))
+
+      field.get_raw_data(data).should eq JSON.parse(%({"a": 1}))
     end
   end
 
@@ -168,6 +197,58 @@ describe Marten::Schema::Field::Array do
 
       schema.valid?.should be_true
       schema.ids.should eq [1, 2]
+    end
+
+    it "adds a required error when a required JSON array value is null" do
+      schema = Marten::Schema::Field::ArraySpec::IntSchema.new(
+        Marten::HTTP::Params::Data{"ids" => [JSON.parse("null")]}
+      )
+
+      schema.valid?.should be_false
+      schema.errors.first.field.should eq "ids"
+      schema.errors.first.type.should eq "required"
+    end
+
+    it "treats a JSON null value as empty for optional array fields" do
+      schema = Marten::Schema::Field::ArraySpec::TestSchema.new(
+        Marten::HTTP::Params::Data{
+          "test_field"  => [JSON.parse(%(["hello"]))],
+          "other_field" => [JSON.parse("null")],
+        }
+      )
+
+      schema.valid?.should be_true
+      schema.other_field.should be_nil
+    end
+
+    it "adds an error when a JSON array value is not an array" do
+      schema = Marten::Schema::Field::ArraySpec::IntSchema.new(
+        Marten::HTTP::Params::Data{"ids" => [JSON.parse(%({"a": 1}))]}
+      )
+
+      schema.valid?.should be_false
+      schema.errors.first.field.should eq "ids"
+      schema.errors.first.type.should eq "invalid"
+    end
+
+    it "adds an error when a JSON array value is a string" do
+      schema = Marten::Schema::Field::ArraySpec::TestSchema.new(
+        Marten::HTTP::Params::Data{"test_field" => [JSON.parse(%("foo"))]}
+      )
+
+      schema.valid?.should be_false
+      schema.errors.first.field.should eq "test_field"
+      schema.errors.first.type.should eq "invalid"
+    end
+
+    it "adds an error when a JSON array member is null" do
+      schema = Marten::Schema::Field::ArraySpec::IntSchema.new(
+        Marten::HTTP::Params::Data{"ids" => [JSON.parse(%([1, null]))]}
+      )
+
+      schema.valid?.should be_false
+      schema.errors.first.field.should eq "ids"
+      schema.errors.first.type.should eq "invalid"
     end
   end
 

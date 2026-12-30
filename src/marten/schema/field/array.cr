@@ -21,14 +21,23 @@ module Marten
         end
 
         def deserialize(value) : ::Array(Field::Any)?
+          return if value.nil?
+          return if value.is_a?(::JSON::Any) && value.raw.nil?
+
           case value
           when ::Array
             ret = ::Array(Field::Any).new
             value.each do |v|
+              if v.nil? || (v.is_a?(::JSON::Any) && v.raw.nil?)
+                raise_unexpected_field_value(v)
+              end
+
               ret << of_field.deserialize(v)
             end
 
             ret.reject!(Nil)
+          else
+            raise_unexpected_field_value(value)
           end
         end
 
@@ -126,8 +135,14 @@ module Marten
         private getter of_field
 
         private def get_raw_data_as_array(data)
-          if (json_data = data[id]?).is_a?(::JSON::Any) && json_data.as_a?
-            json_data.as_a
+          if (json_data = data[id]?).is_a?(::JSON::Any)
+            if !(array_data = json_data.as_a?).nil?
+              array_data
+            elsif json_data.raw.nil?
+              nil
+            else
+              json_data
+            end
           elsif data.responds_to?(:fetch_all)
             data.fetch_all(id)
           else

@@ -53,6 +53,12 @@ module Marten
             handler = Marten.settings.handler400.new(context.marten.request)
           end
 
+          # Oversized bodies are not drained, so leftover bytes would otherwise remain on the socket.
+          # Closing the connection prevents those bytes from being parsed as a subsequent request.
+          if error.is_a?(Marten::HTTP::Errors::RequestBodyTooBig)
+            context.response.headers["Connection"] = "close"
+          end
+
           convert_handler_response(context, handler.dispatch.as(HTTP::Response))
         end
       end

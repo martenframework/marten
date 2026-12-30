@@ -35,6 +35,8 @@ class ColorsSchema < Marten::Schema
 end
 ```
 
+When the incoming data is JSON, array members keep their JSON types and are deserialized by the member field. For example, `field :ids, :array, of: :int` accepts `[1, 2, 3]`.
+
 :::info
 The definition of nested array fields is not permitted.
 :::

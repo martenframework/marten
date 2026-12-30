@@ -61,19 +61,12 @@ describe Marten::Schema::Field::Array do
     end
 
     it "returns the expected raw data if the values were extracted from a parsed JSON" do
-      raw_data = %{{ "test_field": ["hello", "world"], "other_field": "foo" }}
-      raw_data_hash = Marten::HTTP::Params::Data::RawHash.new
-
-      if !(json_params = JSON.parse(raw_data).as_h?).nil?
-        json_params.each do |key, value|
-          raw_data_hash[key] = [] of Marten::HTTP::Params::Data::Value unless raw_data_hash.has_key?(key)
-          raw_data_hash[key].as(Marten::HTTP::Params::Data::Values) << value
-        end
-      end
-
-      data = Marten::HTTP::Params::Data.new(raw_data_hash)
-
-      schema = Marten::Schema::Field::ArraySpec::TestSchema.new(data)
+      schema = Marten::Schema::Field::ArraySpec::TestSchema.new(
+        Marten::HTTP::Params::Data{
+          "test_field"  => [JSON.parse(%(["hello", "world"]))],
+          "other_field" => [JSON.parse(%("foo"))],
+        }
+      )
       field = Marten::Schema::Field::Array.new("test_field", Marten::Schema::Field::String.new("test_field"))
 
       field.get_raw_data(schema.data).should eq ["hello", "world"]
@@ -81,6 +74,13 @@ describe Marten::Schema::Field::Array do
       schema.valid?.should be_true
 
       schema.test_field.should eq ["hello", "world"]
+    end
+
+    it "returns JSON array members without converting them to strings" do
+      data = Marten::HTTP::Params::Data{"ids" => [JSON.parse(%([1, 2, 3]))]}
+      field = Marten::Schema::Field::Array.new("ids", Marten::Schema::Field::Int.new("ids"))
+
+      field.get_raw_data(data).should eq JSON.parse(%([1, 2, 3])).as_a
     end
   end
 
@@ -123,6 +123,52 @@ describe Marten::Schema::Field::Array do
       field.perform_validation(schema_2)
       schema_2.errors.should be_empty
     end
+
+    it "validates JSON arrays of integers" do
+      schema = Marten::Schema::Field::ArraySpec::IntSchema.new(
+        Marten::HTTP::Params::Data{"ids" => [JSON.parse(%([1, 2, 3]))]}
+      )
+
+      schema.valid?.should be_true
+      schema.ids.should eq [1, 2, 3]
+    end
+
+    it "validates JSON arrays of booleans" do
+      schema = Marten::Schema::Field::ArraySpec::BoolSchema.new(
+        Marten::HTTP::Params::Data{"flags" => [JSON.parse(%([true, false]))]}
+      )
+
+      schema.valid?.should be_true
+      schema.flags.should eq [true, false]
+    end
+
+    it "validates JSON arrays of JSON objects" do
+      schema = Marten::Schema::Field::ArraySpec::JSONSchema.new(
+        Marten::HTTP::Params::Data{"items" => [JSON.parse(%([{"name": "a"}, {"name": "b"}]))]}
+      )
+
+      schema.valid?.should be_true
+      schema.items.should eq [JSON.parse(%({"name": "a"})), JSON.parse(%({"name": "b"}))]
+    end
+
+    it "adds an error when a JSON array member is invalid for the member field" do
+      schema = Marten::Schema::Field::ArraySpec::IntSchema.new(
+        Marten::HTTP::Params::Data{"ids" => [JSON.parse(%([1, "x"]))]}
+      )
+
+      schema.valid?.should be_false
+      schema.errors.first.field.should eq "ids"
+      schema.errors.first.type.should eq "invalid"
+    end
+
+    it "validates form arrays of integer strings" do
+      schema = Marten::Schema::Field::ArraySpec::IntSchema.new(
+        Marten::HTTP::Params::Data{"ids" => ["1", "2"]}
+      )
+
+      schema.valid?.should be_true
+      schema.ids.should eq [1, 2]
+    end
   end
 
   describe "::contribute_to_schema" do
@@ -159,5 +205,17 @@ module Marten::Schema::Field::ArraySpec
     field :test_field, :array, of: :string
     field :other_field, :array, of: :string, required: false
     field :again_another_field, :array, of: :string, required: false, max_size: 5
+  end
+
+  class IntSchema < Marten::Schema
+    field :ids, :array, of: :int
+  end
+
+  class BoolSchema < Marten::Schema
+    field :flags, :array, of: :bool
+  end
+
+  class JSONSchema < Marten::Schema
+    field :items, :array, of: :json
   end
 end

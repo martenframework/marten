@@ -233,6 +233,8 @@ module Marten
         "QUERY"   => "application/octet-stream",
       }
 
+      private JSON_CONTENT_TYPE = "application/json"
+
       private MULTIPART_BOUNDARY            = "B0UnDaRyUnIqU3"
       private MULTIPART_CONTENT_TYPE_PREFIX = "multipart/form-data;"
       private MULTIPART_CONTENT_TYPE        = "#{MULTIPART_CONTENT_TYPE_PREFIX} boundary=#{MULTIPART_BOUNDARY}"
@@ -245,6 +247,12 @@ module Marten
       private URL_ENCODED_FORM_CONTENT_TYPE = "application/x-www-form-urlencoded"
 
       private getter? disable_request_forgery_protection
+
+      private def build_json_body(data : Hash | NamedTuple) : String
+        JSON.build do |json|
+          encode_json_value(json, data)
+        end
+      end
 
       private def build_multipart_body(data)
         io = IO::Memory.new
@@ -284,6 +292,33 @@ module Marten
 
       private def default_content_type
         @content_type
+      end
+
+      private def encode_json_value(json : JSON::Builder, value) : Nil
+        case value
+        when Hash, NamedTuple
+          json.object do
+            value.each do |key, nested_value|
+              json.field(key.to_s) { encode_json_value(json, nested_value) }
+            end
+          end
+        when Array, Tuple
+          json.array do
+            value.each { |nested_value| encode_json_value(json, nested_value) }
+          end
+        when String
+          json.string(value)
+        when Bool
+          json.bool(value)
+        when Int
+          json.number(value)
+        when Float
+          json.number(value)
+        when Nil
+          json.null
+        else
+          raise ArgumentError.new("Unable to encode #{value.class} values as JSON")
+        end
       end
 
       private def get_session : HTTP::Session::Store::Base
@@ -327,6 +362,8 @@ module Marten
                            build_multipart_body(data)
                          elsif request_content_type == URL_ENCODED_FORM_CONTENT_TYPE
                            build_query_params(data).to_s
+                         elsif request_content_type.try(&.starts_with?(JSON_CONTENT_TYPE))
+                           build_json_body(data)
                          end
                        else
                          data

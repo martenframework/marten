@@ -159,9 +159,25 @@ end
 By default, CSRF checks are disabled for requests issued by the test client. If for some reasons you need to ensure that those are enabled, you can initialize a [`Marten::Spec::Client`](pathname:///api/dev/Marten/Spec/Client.html) object with `disable_request_forgery_protection: false`.
 :::
 
+In the previous example, the hash passed as `data` is encoded as multipart form data, which is the default content type for POST requests. The same kind of hash or named tuple can also be used when testing a JSON endpoint: when the content type is `application/json`, the test client encodes `data` as JSON automatically. For example:
+
+```crystal
+response = Marten::Spec.client.post(
+  "/api/articles",
+  data: {title: "Hello", content: "First article"},
+  content_type: "application/json"
+)
+```
+
 #### Introspecting responses
 
 Responses returned by the test client are instances of the standard [`Marten::HTTP::Response`](pathname:///api/dev/Marten/HTTP/Response.html) class. As such you can easily access response attributes such as the status code, the content and content type, cookies, and headers in your specs in order to verify that the expected response was returned by your handler.
+
+When the response content is JSON, you can parse it with `#json` in order to assert on individual values. For example:
+
+```crystal
+response.json["title"].should eq "Hello"
+```
 
 #### Testing streaming and Server-Sent Events responses
 

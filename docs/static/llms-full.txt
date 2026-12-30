@@ -12979,9 +12979,25 @@ end
 By default, CSRF checks are disabled for requests issued by the test client. If for some reasons you need to ensure that those are enabled, you can initialize a [`Marten::Spec::Client`](https://martenframework.com/docs/api/dev/Marten/Spec/Client.html) object with `disable_request_forgery_protection: false`.
 :::
 
+In the previous example, the hash passed as `data` is encoded as multipart form data, which is the default content type for POST requests. The same kind of hash or named tuple can also be used when testing a JSON endpoint: when the content type is `application/json`, the test client encodes `data` as JSON automatically. For example:
+
+```crystal
+response = Marten::Spec.client.post(
+  "/api/articles",
+  data: {title: "Hello", content: "First article"},
+  content_type: "application/json"
+)
+```
+
 #### Introspecting responses
 
 Responses returned by the test client are instances of the standard [`Marten::HTTP::Response`](https://martenframework.com/docs/api/dev/Marten/HTTP/Response.html) class. As such you can easily access response attributes such as the status code, the content and content type, cookies, and headers in your specs in order to verify that the expected response was returned by your handler.
+
+When the response content is JSON, you can parse it with `#json` in order to assert on individual values. For example:
+
+```crystal
+response.json["title"].should eq "Hello"
+```
 
 #### Testing streaming and Server-Sent Events responses
 
@@ -18326,6 +18342,7 @@ It is also possible to return SSE responses from an iterator of events, which re
 * The [`new`](https://martenframework.com/docs/next/development/reference/management-commands#new) command now writes an `AGENTS.md` file when creating a project. The file records the Marten version, links to the matching guides and API, and describes the project layout, generators, requires, migrations, CSRF, and specs, so coding agents can work in the generated project. Projects created with `--edge` link to the in-development guides.
 * The in-development guides are published as a single file at [`/docs/llms-full.txt`](https://martenframework.com/docs/llms-full.txt), next to the guide index at [`/docs/llms.txt`](https://martenframework.com/docs/llms.txt).
 * The [`new`](https://martenframework.com/docs/next/development/reference/management-commands#new) command prints its usage and exits with status 1 when `type` or `name` is omitted and stdin is not a terminal, instead of waiting for prompts. Passing both arguments still runs without prompts.
+* The [test client](https://martenframework.com/docs/next/development/testing#using-the-test-client) now encodes hash and named tuple `data` as JSON when the content type is `application/json`. When `marten/spec` is required, responses also provide `#json` to parse the response content as JSON.
 
 ## Backward incompatible changes
 

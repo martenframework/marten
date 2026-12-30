@@ -97,6 +97,18 @@ describe Marten::HTTP::Response do
     end
   end
 
+  describe "#json" do
+    it "parses the response content as JSON" do
+      response = Marten::HTTP::Response.new(
+        content: %({"title": "Hello", "published": true}),
+        content_type: "application/json"
+      )
+
+      response.json["title"].should eq "Hello"
+      response.json["published"].should be_true
+    end
+  end
+
   describe "#[]=" do
     it "sets a specific header value from a header name string" do
       response = Marten::HTTP::Response.new

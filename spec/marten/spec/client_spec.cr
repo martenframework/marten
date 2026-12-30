@@ -330,12 +330,65 @@ describe Marten::Spec::Client do
       response.status.should eq 302
     end
 
-    it "supports JSON data parameters" do
+    it "supports JSON data parameters expressed as a string" do
       client = Marten::Spec::Client.new
 
       response = client.post(
         Marten.routes.reverse("simple_schema"),
         data: {first_name: "John", last_name: "Doe"}.to_json,
+        content_type: "application/json"
+      )
+
+      response.status.should eq 302
+    end
+
+    it "encodes hash data parameters as JSON when the content type is application/json" do
+      client = Marten::Spec::Client.new
+
+      response = client.post(
+        Marten.routes.reverse("simple_schema"),
+        data: {"first_name" => "John", "last_name" => "Doe"},
+        content_type: "application/json"
+      )
+
+      response.status.should eq 302
+    end
+
+    it "encodes named tuple data parameters as JSON when the content type is application/json" do
+      client = Marten::Spec::Client.new
+
+      response = client.post(
+        Marten.routes.reverse("simple_schema"),
+        data: {first_name: "John", last_name: "Doe"},
+        content_type: "application/json"
+      )
+
+      response.status.should eq 302
+    end
+
+    it "encodes hash data parameters as JSON when the content type includes a charset" do
+      client = Marten::Spec::Client.new
+
+      response = client.post(
+        Marten.routes.reverse("simple_schema"),
+        data: {first_name: "John", last_name: "Doe"},
+        content_type: "application/json; charset=utf-8"
+      )
+
+      response.status.should eq 302
+    end
+
+    it "encodes nested hash and array data parameters as JSON" do
+      client = Marten::Spec::Client.new
+
+      response = client.post(
+        Marten.routes.reverse("simple_schema"),
+        data: {
+          first_name: "John",
+          last_name:  "Doe",
+          tags:       ["a", "b"],
+          meta:       {active: true, score: 3},
+        },
         content_type: "application/json"
       )
 

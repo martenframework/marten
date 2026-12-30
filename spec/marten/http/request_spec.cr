@@ -274,6 +274,27 @@ describe Marten::HTTP::Request do
       end
     end
 
+    it "does not read the request body when Content-Length exceeds the configured limit" do
+      Marten.settings.request_max_body_size = 5
+
+      body = IO::Memory.new("1234567890")
+      request = Marten::HTTP::RequestSpec::TestRequest.new(
+        ::HTTP::Request.new(
+          method: "POST",
+          resource: "/test/xyz",
+          headers: HTTP::Headers{"Host" => "example.com", "Content-Length" => "10"},
+          body: body
+        )
+      )
+
+      body.pos.should eq 0
+      request.body.should eq ""
+
+      expect_raises(Marten::HTTP::Errors::RequestBodyTooBig) do
+        request.test_check_request_body_size
+      end
+    end
+
     it "raises if the request body size is above the configured limit when Content-Length is not set" do
       Marten.settings.request_max_body_size = 5
 

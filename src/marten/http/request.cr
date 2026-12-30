@@ -290,6 +290,8 @@ module Marten
         return IO::Memory.new(source.gets_to_end) if max_size.nil?
 
         if (content_length = request_content_length) && content_length > max_size
+          # Do not drain the body: Content-Length may be arbitrarily large. The connection is closed
+          # when RequestBodyTooBig is handled so unread bytes cannot be treated as a later request.
           @request_body_too_big = true
           return IO::Memory.new
         end
@@ -297,6 +299,8 @@ module Marten
         memory = IO::Memory.new
         copied = IO.copy(source, memory, max_size)
         if copied == max_size && source.read_byte
+          # Same as above: stop reading once the limit is exceeded and leave connection close to the
+          # error handler.
           @request_body_too_big = true
           return IO::Memory.new
         end
